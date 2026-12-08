@@ -85,6 +85,30 @@ jiawei/
 
 ---
 
+## 验证与交付（AI 可调用）
+
+改动代码后必须实际运行验证，不接受"建议运行测试"式的结论：
+
+```bash
+# 根目录统一入口（存在 package.json 的 verify 脚本时）
+npm run verify
+
+# 当前子项目可用的验证命令
+cd server && npx tsc --noEmit && npm run lint
+cd admin  && npx tsc --noEmit && npm run build
+cd fe     && npm run build:h5
+
+# orchestrator 自检
+node .claude/skills/orchestrator/scripts/check-registers.mjs
+node .claude/skills/orchestrator/scripts/check-task-file.mjs docs/lijianxin/tasks/current/task_YYYYMMDD-NNN.md
+```
+
+- 验证结论以**退出码 + 日志**为准，写入验证档案后才允许归档。
+- 提交默认手动；用户在本任务中明确授权后，AI 可按 `DELIVERY_CONFIG` 停在分支、PR 或（额外授权且检查通过时）merge。
+- 判定口径与产出格式见 `.claude/skills/orchestrator/references/ai-native-l3.md` 与 `templates/`。
+
+---
+
 ## AI 禁止红线
 
 **重要**：以下行为严格禁止，无论任何情况均不可执行：

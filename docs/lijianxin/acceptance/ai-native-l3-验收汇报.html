@@ -1,0 +1,1766 @@
+<title>家味小札 L3 验收评审</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+
+<style>
+/* ─────────────────────────────────────────────
+   设计计划
+   布局：左侧章节索引 + 右侧长文；判定用三态语义色，
+        结构色只做导航与强调，不与语义色混用。
+   色彩：冷灰纸面 / 石板蓝结构色 / 绿-琥珀-砖红 三态。
+   字体：Noto Serif SC 标题、Noto Sans SC 正文、
+        JetBrains Mono 数据与代码标识。
+   ───────────────────────────────────────────── */
+
+:root {
+    --paper: #F5F7F9;
+    --surface: #FFFFFF;
+    --surface-2: #FAFBFC;
+    --ink: #151A21;
+    --ink-soft: #414C5A;
+    --muted: #6B7480;
+    --rule: #DDE2E8;
+    --rule-strong: #C2C9D2;
+    --accent: #2B4A6F;
+    --accent-soft: #E7EDF5;
+    --ok: #2C6A4A;
+    --ok-bg: #E6F0EA;
+    --warn: #87601A;
+    --warn-bg: #F7EFDE;
+    --bad: #A3382F;
+    --bad-bg: #F8E8E6;
+    --na: #5C6672;
+    --na-bg: #EBEEF1;
+    --shadow: 0 1px 2px rgba(21, 26, 33, .05), 0 8px 24px -16px rgba(21, 26, 33, .18);
+
+    --f-display: "Noto Serif SC", "Songti SC", "SimSun", serif;
+    --f-body: "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    --f-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+
+    --gutter: 20px;
+    --maxw: 1180px;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --paper: #0E1218;
+        --surface: #151B23;
+        --surface-2: #131920;
+        --ink: #E7EBF1;
+        --ink-soft: #BAC3CF;
+        --muted: #8C96A4;
+        --rule: #242C36;
+        --rule-strong: #3A4450;
+        --accent: #8CB0D8;
+        --accent-soft: #1A2735;
+        --ok: #79C6A0;
+        --ok-bg: #16271F;
+        --warn: #D8AC55;
+        --warn-bg: #292317;
+        --bad: #E78E83;
+        --bad-bg: #2C1A19;
+        --na: #9BA4B0;
+        --na-bg: #1D232B;
+        --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px -16px rgba(0, 0, 0, .6);
+        color-scheme: dark;
+    }
+}
+
+:root[data-theme="dark"] {
+    --paper: #0E1218;
+    --surface: #151B23;
+    --surface-2: #131920;
+    --ink: #E7EBF1;
+    --ink-soft: #BAC3CF;
+    --muted: #8C96A4;
+    --rule: #242C36;
+    --rule-strong: #3A4450;
+    --accent: #8CB0D8;
+    --accent-soft: #1A2735;
+    --ok: #79C6A0;
+    --ok-bg: #16271F;
+    --warn: #D8AC55;
+    --warn-bg: #292317;
+    --bad: #E78E83;
+    --bad-bg: #2C1A19;
+    --na: #9BA4B0;
+    --na-bg: #1D232B;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px -16px rgba(0, 0, 0, .6);
+    color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--f-body);
+    font-size: 16px;
+    line-height: 1.72;
+    padding-left: max(var(--gutter), env(safe-area-inset-left, 0px));
+    padding-right: max(var(--gutter), env(safe-area-inset-right, 0px));
+    -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 {
+    font-family: var(--f-display);
+    font-weight: 600;
+    line-height: 1.28;
+    text-wrap: balance;
+    margin: 0;
+    letter-spacing: .01em;
+}
+
+p { margin: 0; }
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:focus-visible, button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 3px;
+}
+
+code {
+    font-family: var(--f-mono);
+    font-size: .88em;
+    background: var(--surface-2);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: .1em .35em;
+    word-break: break-word;
+}
+
+.shell {
+    max-width: var(--maxw);
+    margin: 0 auto;
+    padding-block: 0 96px;
+}
+
+/* ── 索引栏 ───────────────────────────────── */
+
+.rail {
+    display: grid;
+    gap: 18px;
+    padding-block: 28px 0;
+}
+
+.rail-head {
+    display: grid;
+    gap: 8px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--rule);
+}
+
+.rail-kicker {
+    font-family: var(--f-mono);
+    font-size: 11px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.rail-name {
+    font-family: var(--f-display);
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.rail-sub {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.5;
+}
+
+.verdict-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: .02em;
+    color: var(--bad);
+    background: var(--bad-bg);
+    border: 1px solid color-mix(in srgb, var(--bad) 28%, transparent);
+    border-radius: 999px;
+    padding: 5px 12px 5px 10px;
+    width: fit-content;
+}
+
+.verdict-chip::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--bad);
+}
+
+#toc {
+    display: grid;
+    gap: 1px;
+}
+
+#toc a {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 7px 10px;
+    border-radius: 5px;
+    color: var(--ink-soft);
+    text-decoration: none;
+    font-size: 13.5px;
+    line-height: 1.45;
+    border-left: 2px solid transparent;
+    transition: background .15s, color .15s;
+}
+
+#toc a .n {
+    font-family: var(--f-mono);
+    font-size: 11px;
+    color: var(--muted);
+    min-width: 1.5em;
+}
+
+#toc a:hover { background: var(--surface-2); color: var(--ink); }
+
+#toc a[aria-current="true"] {
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-left-color: var(--accent);
+    font-weight: 500;
+}
+
+#toc a[aria-current="true"] .n { color: var(--accent); }
+
+/* ── 主体 ────────────────────────────────── */
+
+main { display: grid; gap: 0; min-width: 0; }
+
+.masthead {
+    display: grid;
+    gap: 20px;
+    padding-block: 56px 36px;
+    border-bottom: 1px solid var(--rule-strong);
+}
+
+.eyebrow {
+    font-family: var(--f-mono);
+    font-size: 11.5px;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+}
+
+.masthead h1 {
+    font-size: clamp(30px, 4.6vw, 46px);
+    letter-spacing: .005em;
+}
+
+.lead {
+    font-size: clamp(16px, 2vw, 18.5px);
+    line-height: 1.68;
+    color: var(--ink-soft);
+    max-width: 62ch;
+}
+
+.masthead-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 28px;
+    padding-top: 6px;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.masthead-meta b {
+    color: var(--ink);
+    font-weight: 500;
+    font-family: var(--f-mono);
+    font-size: 12.5px;
+}
+
+/* ── 章节 ────────────────────────────────── */
+
+section {
+    padding-block: 48px 8px;
+    scroll-margin-top: 76px;
+    min-width: 0;
+}
+
+section + section { border-top: 1px solid var(--rule); }
+
+.sec-head {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 26px;
+}
+
+.sec-num {
+    font-family: var(--f-mono);
+    font-size: 11.5px;
+    letter-spacing: .13em;
+    color: var(--muted);
+}
+
+section > .sec-head h2 {
+    font-size: clamp(22px, 2.9vw, 29px);
+}
+
+.sec-desc {
+    color: var(--ink-soft);
+    font-size: 15px;
+    max-width: 68ch;
+}
+
+h3 {
+    font-size: 18px;
+    margin-top: 34px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+h4 {
+    font-size: 15.5px;
+    margin-top: 24px;
+    margin-bottom: 8px;
+    color: var(--ink-soft);
+}
+
+.prose {
+    display: grid;
+    gap: 14px;
+    max-width: 72ch;
+    color: var(--ink-soft);
+}
+
+.prose strong { color: var(--ink); font-weight: 500; }
+
+/* ── 判定色 ──────────────────────────────── */
+
+.pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--f-body);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: .01em;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    white-space: nowrap;
+    vertical-align: 1px;
+}
+
+.pill.ok { color: var(--ok); background: var(--ok-bg); border-color: color-mix(in srgb, var(--ok) 26%, transparent); }
+.pill.partial { color: var(--warn); background: var(--warn-bg); border-color: color-mix(in srgb, var(--warn) 28%, transparent); }
+.pill.fail { color: var(--bad); background: var(--bad-bg); border-color: color-mix(in srgb, var(--bad) 26%, transparent); }
+.pill.na { color: var(--na); background: var(--na-bg); border-color: color-mix(in srgb, var(--na) 24%, transparent); }
+
+/* ── 结论区 ──────────────────────────────── */
+
+.verdict-panel {
+    display: grid;
+    gap: 26px;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--bad);
+    border-radius: 8px;
+    padding: 30px clamp(20px, 3.4vw, 36px);
+    box-shadow: var(--shadow);
+}
+
+.verdict-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 12px 18px;
+}
+
+.verdict-line h2 {
+    font-size: clamp(28px, 4.4vw, 40px);
+    color: var(--bad);
+}
+
+.verdict-line span {
+    font-size: 15px;
+    color: var(--muted);
+}
+
+.quote {
+    border-left: 2px solid var(--rule-strong);
+    padding-left: 16px;
+    color: var(--ink-soft);
+    font-size: 14.5px;
+    line-height: 1.7;
+}
+
+.quote cite {
+    display: block;
+    font-style: normal;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+    font-family: var(--f-mono);
+}
+
+.counter-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1px;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+    border-radius: 7px;
+    overflow: hidden;
+}
+
+.counter {
+    background: var(--surface);
+    padding: 18px 20px;
+    display: grid;
+    gap: 3px;
+}
+
+.counter b {
+    font-family: var(--f-mono);
+    font-size: clamp(26px, 3.6vw, 34px);
+    font-weight: 500;
+    line-height: 1.1;
+    color: var(--bad);
+    font-variant-numeric: tabular-nums;
+}
+
+.counter.ok b { color: var(--ok); }
+
+.counter span {
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.45;
+}
+
+/* ── 九章卡片 ────────────────────────────── */
+
+.filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 18px;
+}
+
+.filter-row .label {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: var(--f-mono);
+    letter-spacing: .08em;
+    margin-right: 4px;
+}
+
+.filter-btn {
+    font: inherit;
+    font-size: 12.5px;
+    padding: 5px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--rule-strong);
+    background: transparent;
+    color: var(--ink-soft);
+    cursor: pointer;
+    transition: background .15s, border-color .15s, color .15s;
+}
+
+.filter-btn:hover { background: var(--surface-2); }
+
+.filter-btn[aria-pressed="true"] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
+}
+
+.card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(232px, 1fr));
+    gap: 12px;
+}
+
+.card {
+    display: grid;
+    gap: 8px;
+    align-content: start;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 7px;
+    padding: 16px 17px 17px;
+    min-width: 0;
+}
+
+.card[hidden] { display: none !important; }
+
+.card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.card-letter {
+    font-family: var(--f-mono);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+    letter-spacing: .1em;
+}
+
+.card h4 {
+    margin: 0;
+    font-family: var(--f-body);
+    font-size: 14.5px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.4;
+}
+
+.card p {
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--muted);
+}
+
+.card[data-status="fail"] { border-left: 2px solid var(--bad); }
+.card[data-status="partial"] { border-left: 2px solid var(--warn); }
+.card[data-status="na"] { border-left: 2px solid var(--na); }
+
+/* ── 表格 ────────────────────────────────── */
+
+.tw {
+    overflow-x: auto;
+    border: 1px solid var(--rule);
+    border-radius: 7px;
+    background: var(--surface);
+    -webkit-overflow-scrolling: touch;
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 520px;
+    font-size: 13.5px;
+    font-variant-numeric: tabular-nums;
+}
+
+thead th {
+    text-align: left;
+    font-family: var(--f-body);
+    font-weight: 500;
+    font-size: 11.5px;
+    letter-spacing: .07em;
+    color: var(--muted);
+    background: var(--surface-2);
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--rule-strong);
+    white-space: nowrap;
+}
+
+tbody td {
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+    color: var(--ink-soft);
+    line-height: 1.55;
+}
+
+tbody tr:last-child td { border-bottom: 0; }
+tbody td strong { color: var(--ink); font-weight: 500; }
+tbody td.mono { font-family: var(--f-mono); font-size: 12px; white-space: nowrap; }
+td .pill { margin: 0; }
+
+/* ── 清单 ────────────────────────────────── */
+
+.checklist {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 0;
+    border: 1px solid var(--rule);
+    border-radius: 7px;
+    overflow: hidden;
+    background: var(--surface);
+}
+
+.checklist li {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    padding: 9px 15px;
+    border-bottom: 1px solid var(--rule);
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--ink-soft);
+}
+
+.checklist li:last-child { border-bottom: 0; }
+
+.checklist .mark {
+    font-family: var(--f-mono);
+    font-size: 12px;
+    width: 1.1em;
+    flex: none;
+    line-height: 1.7;
+}
+
+.checklist .mark.x { color: var(--bad); }
+.checklist .mark.v { color: var(--ok); }
+.checklist .mark.d { color: var(--muted); }
+
+.checklist li .note { color: var(--muted); font-size: 12.5px; }
+
+/* ── 时间线 ───────────────────────────────── */
+
+.timeline {
+    display: grid;
+    gap: 0;
+    border-left: 1px solid var(--rule-strong);
+    margin-left: 7px;
+    padding-left: 22px;
+}
+
+.tl-item {
+    position: relative;
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr);
+    gap: 4px 16px;
+    padding-block: 9px;
+    border-bottom: 1px dashed var(--rule);
+    font-size: 13.5px;
+    line-height: 1.55;
+}
+
+.tl-item:last-child { border-bottom: 0; }
+
+.tl-item::before {
+    content: "";
+    position: absolute;
+    left: -26px;
+    top: 17px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--rule-strong);
+    border: 1px solid var(--paper);
+}
+
+.tl-item.key::before { background: var(--accent); }
+.tl-item time {
+    font-family: var(--f-mono);
+    font-size: 11.5px;
+    color: var(--muted);
+    padding-top: 2px;
+    white-space: nowrap;
+}
+.tl-item .sha {
+    font-family: var(--f-mono);
+    font-size: 11.5px;
+    color: var(--accent);
+}
+
+/* ── 双栏对照 ────────────────────────────── */
+
+.split {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(288px, 1fr));
+    gap: 18px;
+}
+
+.panel {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 7px;
+    padding: 20px 20px 8px;
+    min-width: 0;
+}
+
+.panel h4 {
+    margin-top: 0;
+    margin-bottom: 12px;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--ink);
+}
+
+.panel.good { border-top: 2px solid var(--ok); }
+.panel.bad { border-top: 2px solid var(--bad); }
+
+.mini-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0;
+}
+
+.mini-list li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 14px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--rule);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.mini-list li:last-child { border-bottom: 0; }
+.mini-list .k { color: var(--ink-soft); }
+.mini-list .v { font-family: var(--f-mono); font-size: 11.5px; color: var(--muted); text-align: right; }
+.mini-list .x { color: var(--bad); }
+
+/* ── 路线图 ──────────────────────────────── */
+
+.phase {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    padding: 24px clamp(18px, 2.6vw, 28px);
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+}
+
+.phase + .phase { margin-top: 14px; }
+
+.phase-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 14px;
+}
+
+.phase-code {
+    font-family: var(--f-mono);
+    font-size: 12px;
+    letter-spacing: .1em;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-radius: 4px;
+    padding: 3px 9px;
+}
+
+.phase-head h3 {
+    margin: 0;
+    font-size: 17px;
+}
+
+.phase-head .dur {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-left: auto;
+    font-family: var(--f-mono);
+}
+
+.callout {
+    background: var(--accent-soft);
+    border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+    border-radius: 7px;
+    padding: 16px 18px;
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--ink-soft);
+}
+
+.callout b { color: var(--ink); font-weight: 500; }
+
+.codeblock {
+    background: var(--surface-2);
+    border: 1px solid var(--rule);
+    border-radius: 7px;
+    padding: 16px 18px;
+    overflow-x: auto;
+    font-family: var(--f-mono);
+    font-size: 12.5px;
+    line-height: 1.75;
+    color: var(--ink-soft);
+    white-space: pre;
+}
+
+.codeblock .c { color: var(--muted); }
+.codeblock .g { color: var(--ok); }
+
+/* ── 现场脚本 ────────────────────────────── */
+
+.onsite {
+    display: grid;
+    gap: 12px;
+    counter-reset: part;
+}
+
+.part {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 7px;
+    padding: 18px 20px;
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+}
+
+.part-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px 14px;
+}
+
+.part-head h4 {
+    margin: 0;
+    font-size: 15px;
+    color: var(--ink);
+}
+
+.part-time {
+    font-family: var(--f-mono);
+    font-size: 11.5px;
+    color: var(--muted);
+    letter-spacing: .06em;
+}
+
+.part p { font-size: 13.5px; color: var(--ink-soft); line-height: 1.62; }
+
+.part .flag {
+    font-size: 12.5px;
+    color: var(--bad);
+    background: var(--bad-bg);
+    border-radius: 5px;
+    padding: 8px 12px;
+    line-height: 1.55;
+}
+
+/* ── 结语 ────────────────────────────────── */
+
+.closing-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+    margin-bottom: 22px;
+}
+
+.closing-card {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-top: 2px solid var(--ok);
+    border-radius: 7px;
+    padding: 17px 18px;
+    display: grid;
+    gap: 7px;
+    align-content: start;
+}
+
+.closing-card .n {
+    font-family: var(--f-mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: .1em;
+}
+
+.closing-card h4 {
+    margin: 0;
+    font-family: var(--f-body);
+    font-size: 14.5px;
+    font-weight: 500;
+    color: var(--ink);
+}
+
+.closing-card p { font-size: 12.5px; line-height: 1.55; color: var(--muted); }
+
+.final-quote {
+    border-left: 3px solid var(--accent);
+    padding: 4px 0 4px 20px;
+    font-family: var(--f-display);
+    font-size: clamp(17px, 2.3vw, 21px);
+    line-height: 1.6;
+    color: var(--ink);
+    max-width: 46ch;
+}
+
+footer {
+    margin-top: 56px;
+    padding-top: 22px;
+    border-top: 1px solid var(--rule-strong);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px 24px;
+    font-size: 12.5px;
+    color: var(--muted);
+}
+
+footer a { color: var(--muted); }
+
+/* ── 响应式 ──────────────────────────────── */
+
+@media (min-width: 901px) {
+    .shell {
+        display: grid;
+        grid-template-columns: 218px minmax(0, 1fr);
+        gap: 0 52px;
+    }
+    .rail {
+        position: sticky;
+        top: 24px;
+        align-self: start;
+        max-height: calc(100dvh - 48px);
+        overflow-y: auto;
+        padding-block: 56px 24px;
+    }
+    .rail::-webkit-scrollbar { width: 0; }
+}
+
+@media (max-width: 900px) {
+    .shell { display: block; }
+    .rail {
+        padding-block: 20px 0;
+        gap: 12px;
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background: var(--paper);
+        border-bottom: 1px solid var(--rule);
+        padding-bottom: 10px;
+    }
+    .rail-head { display: none; }
+    #toc {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        padding-bottom: 2px;
+    }
+    #toc::-webkit-scrollbar { display: none; }
+    #toc a {
+        flex: none;
+        border-left: 0;
+        border: 1px solid var(--rule);
+        border-radius: 999px;
+        padding: 5px 12px;
+        font-size: 12.5px;
+        white-space: nowrap;
+        background: var(--surface);
+    }
+    #toc a[aria-current="true"] { border-color: var(--accent); }
+    #toc a .n { display: none; }
+    .masthead { padding-block: 30px 26px; }
+    section { padding-block: 36px 6px; scroll-margin-top: 64px; }
+    .tl-item { grid-template-columns: 1fr; gap: 2px; }
+    .tl-item time { padding-top: 0; }
+    table { min-width: 480px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * { transition-duration: .01ms !important; animation-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+</style>
+
+<div class="shell">
+
+    <aside class="rail">
+        <div class="rail-head">
+            <div class="rail-kicker">验收评审 · 自评</div>
+            <div class="rail-name">家味小札</div>
+            <div class="rail-sub">AI Native L3 逐章核验与补齐路线</div>
+            <div class="verdict-chip">不通过 L3 · 建议判 L2</div>
+        </div>
+        <nav id="toc" aria-label="章节索引">
+            <a href="#verdict"><span class="n">01</span>结论</a>
+            <a href="#scorecard"><span class="n">02</span>九章判定</a>
+            <a href="#veto"><span class="n">03</span>一票否决</a>
+            <a href="#profile"><span class="n">04</span>项目概况</a>
+            <a href="#facts"><span class="n">05</span>工程现状</a>
+            <a href="#chapters"><span class="n">06</span>逐章核验</a>
+            <a href="#mapping"><span class="n">07</span>AC 映射</a>
+            <a href="#evidence"><span class="n">08</span>证据索引</a>
+            <a href="#roadmap"><span class="n">09</span>补齐路线</a>
+            <a href="#onsite"><span class="n">10</span>现场脚本</a>
+            <a href="#conclusion"><span class="n">11</span>结语</a>
+        </nav>
+    </aside>
+
+    <main>
+
+        <header class="masthead">
+            <div class="eyebrow">
+                <span>验收依据 · AI Native L3 正式验收 Checklist</span>
+                <span>体例参照 · 沙箱项目四仓实践</span>
+            </div>
+            <h1>家味小札 AI Native L3 验收评审</h1>
+            <p class="lead">单人全栈项目，24 个技能编排，从需求到验证都有档案。但对照 A–I 九章逐项核验后，结论必须写在最前面：<strong>文档层已经建成，机器层完全没有建。</strong></p>
+            <div class="masthead-meta">
+                <span>验收对象 <b>jiawei monorepo</b></span>
+                <span>代码规模 <b>24,492 行 / 169 文件</b></span>
+                <span>提交数 <b>21</b></span>
+                <span>判定 <b>不通过</b></span>
+            </div>
+        </header>
+
+        <!-- ── 01 结论 ───────────────────────── -->
+        <section id="verdict">
+            <div class="sec-head">
+                <div class="sec-num">01 / 结论</div>
+                <h2>不通过，且不是"还差一点"</h2>
+            </div>
+
+            <div class="verdict-panel">
+                <div class="verdict-line">
+                    <h2>不通过 L3</h2>
+                    <span>建议判定为 L2 —— 流程已建，门禁未建</span>
+                </div>
+
+                <div class="counter-row">
+                    <div class="counter">
+                        <b>0</b>
+                        <span>测试文件，三个子项目均无测试框架</span>
+                    </div>
+                    <div class="counter">
+                        <b>0</b>
+                        <span>CI 流水线，无分支保护、无 Required Check</span>
+                    </div>
+                    <div class="counter">
+                        <b>0</b>
+                        <span>PR 记录，21 个提交全部直推 master</span>
+                    </div>
+                </div>
+
+                <p class="prose" style="max-width:64ch">九章中 <strong>0 章完全符合</strong>、4 章部分符合（A、B、D、H）、4 章不符合（C、E、F、G）、1 章不适用（I）。一票否决 6 条中 <strong>3 条触发</strong>。</p>
+
+                <div class="quote">
+                    文档、AI 使用、Review 全部做得很好，但是 CI 可以随便绕过。这种团队不能判定为 L3。
+                    <cite>— 《AI Native L3 正式验收 Checklist》七、一票否决项</cite>
+                </div>
+            </div>
+        </section>
+
+        <!-- ── 02 九章判定 ───────────────────── -->
+        <section id="scorecard">
+            <div class="sec-head">
+                <div class="sec-num">02 / 九章判定</div>
+                <h2>一眼看清哪一章断了</h2>
+                <p class="sec-desc">判定口径：符合＝有可现场复现的证据；部分符合＝有过程证据但缺少可执行或可追溯的一环；不符合＝证据缺失。</p>
+            </div>
+
+            <div class="filter-row">
+                <span class="label">筛选</span>
+                <button class="filter-btn" data-filter="all" aria-pressed="true">全部 9</button>
+                <button class="filter-btn" data-filter="gap" aria-pressed="false">仅缺口 8</button>
+                <button class="filter-btn" data-filter="fail" aria-pressed="false">不符合 4</button>
+            </div>
+
+            <div class="card-grid" id="cards">
+                <article class="card" data-status="partial">
+                    <div class="card-top"><span class="card-letter">A</span><span class="pill partial">部分符合</span></div>
+                    <h4>AI First</h4>
+                    <p>8 项中 6 项有据，缺 AI Review 与反馈分析的 AI 记录</p>
+                </article>
+                <article class="card" data-status="partial">
+                    <div class="card-top"><span class="card-letter">B</span><span class="pill partial">部分符合</span></div>
+                    <h4>验证左移</h4>
+                    <p>54 条 AC 早于实现落档，但从未变成可执行断言</p>
+                </article>
+                <article class="card" data-status="fail">
+                    <div class="card-top"><span class="card-letter">C</span><span class="pill fail">不符合</span></div>
+                    <h4>自动化测试体系</h4>
+                    <p>零测试文件、零测试框架、零测试脚本</p>
+                </article>
+                <article class="card" data-status="partial">
+                    <div class="card-top"><span class="card-letter">D</span><span class="pill partial">部分符合</span></div>
+                    <h4>AI 自验证闭环</h4>
+                    <p>只有类型检查与手工验收，没有"红 → 读日志 → 改 → 绿"的序列</p>
+                </article>
+                <article class="card" data-status="fail">
+                    <div class="card-top"><span class="card-letter">E</span><span class="pill fail">不符合</span></div>
+                    <h4>PR 合并门禁</h4>
+                    <p>master 直推，无分支、无 PR、无 Required Check</p>
+                </article>
+                <article class="card" data-status="fail">
+                    <div class="card-top"><span class="card-letter">F</span><span class="pill fail">不符合</span></div>
+                    <h4>AI 与人工 Review</h4>
+                    <p>无 PR 即无 Review，AI 审查结果零留存</p>
+                </article>
+                <article class="card" data-status="fail">
+                    <div class="card-top"><span class="card-letter">G</span><span class="pill fail">不符合</span></div>
+                    <h4>CI/CD 与发布验证</h4>
+                    <p>无流水线、无制品、无发布后冒烟</p>
+                </article>
+                <article class="card" data-status="partial">
+                    <div class="card-top"><span class="card-letter">H</span><span class="pill partial">部分符合</span></div>
+                    <h4>反馈闭环</h4>
+                    <p>有真实缺陷修复，但无自动回归、无门禁、无日志</p>
+                </article>
+                <article class="card" data-status="na">
+                    <div class="card-top"><span class="card-letter">I</span><span class="pill na">不适用</span></div>
+                    <h4>团队独立能力</h4>
+                    <p>单人项目，需按"单人可持续跑通"等价判定（当前 5/12）</p>
+                </article>
+            </div>
+        </section>
+
+        <!-- ── 03 一票否决 ───────────────────── -->
+        <section id="veto">
+            <div class="sec-head">
+                <div class="sec-num">03 / 一票否决</div>
+                <h2>六条里触发了三条</h2>
+                <p class="sec-desc">否决项不参与打分。触发任意一条，L3 暂不通过。</p>
+            </div>
+
+            <div class="tw">
+                <table>
+                    <thead>
+                        <tr><th style="width:54px">编号</th><th>否决项</th><th style="width:110px">结果</th><th>依据</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="mono">V1</td>
+                            <td>主干存在常规绕过 PR 的合入方式</td>
+                            <td><span class="pill fail">触发</span></td>
+                            <td>21 个提交全部直接落在 <code>master</code>，无功能分支、无 PR</td>
+                        </tr>
+                        <tr>
+                            <td class="mono">V2</td>
+                            <td>自动化测试失败仍然可以正常 Merge</td>
+                            <td><span class="pill fail">触发</span></td>
+                            <td>无 CI，等价于"永不阻断"</td>
+                        </tr>
+                        <tr>
+                            <td class="mono">V3</td>
+                            <td>没有可运行的 Unit / Integration / Core E2E 体系</td>
+                            <td><span class="pill fail">触发</span></td>
+                            <td>仓库内 0 个测试文件</td>
+                        </tr>
+                        <tr>
+                            <td class="mono">V4</td>
+                            <td>AI 只用于编码，未进入需求、Plan、验证</td>
+                            <td><span class="pill ok">未触发</span></td>
+                            <td>A1–A3、B1 有完整反证：需求澄清、方案裁决、Plan、AC 均有档案</td>
+                        </tr>
+                        <tr>
+                            <td class="mono">V5</td>
+                            <td>只能提供演示 Demo，无真实过程证据</td>
+                            <td><span class="pill ok">未触发</span></td>
+                            <td>真实项目、真实提交、真实缺陷修复（<code>877498e</code>、<code>c545154</code>）</td>
+                        </tr>
+                        <tr>
+                            <td class="mono">V6</td>
+                            <td>团队脱离顾问以后无法独立完成完整流程</td>
+                            <td><span class="pill na">不适用</span></td>
+                            <td>单人独立开发，本身即独立运行；需按单人标准重新定义</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ── 04 项目概况 ───────────────────── -->
+        <section id="profile">
+            <div class="sec-head">
+                <div class="sec-num">04 / 项目概况</div>
+                <h2>四个交付面，一个开发者</h2>
+            </div>
+
+            <h3>交付面与技术栈</h3>
+            <div class="tw">
+                <table>
+                    <thead>
+                        <tr><th>交付面</th><th>技术栈</th><th>说明</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>用户端</strong> <code>fe/</code></td><td>uni-app + Vue 3.4 + TypeScript + Vite</td><td>微信小程序 + H5 双端</td></tr>
+                        <tr><td><strong>服务端</strong> <code>server/</code></td><td>Express 4.19 + TypeScript + MySQL（mysql2）+ JWT</td><td>业务 API + 管理后台 API</td></tr>
+                        <tr><td><strong>管理端</strong> <code>admin/</code></td><td>React 19 + antd 6 + Vite 8 + CSS Modules / SCSS</td><td>平台运营后台（新增）</td></tr>
+                        <tr><td><strong>数据库</strong></td><td><code>jiawei_db_schema.sql</code> + <code>migrations/*.sql</code></td><td>14+ 张表，4 个迁移脚本</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3>代码规模</h3>
+            <div class="tw">
+                <table>
+                    <thead>
+                        <tr><th>子项目</th><th style="text-align:right">文件数（ts/tsx/vue/scss）</th><th style="text-align:right">代码行数</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><code>fe/src</code></td><td style="text-align:right">39</td><td style="text-align:right">11,786</td></tr>
+                        <tr><td><code>server/src</code></td><td style="text-align:right">74</td><td style="text-align:right">8,571</td></tr>
+                        <tr><td><code>admin/src</code></td><td style="text-align:right">56</td><td style="text-align:right">4,135</td></tr>
+                        <tr><td><strong>合计</strong></td><td style="text-align:right"><strong>169</strong></td><td style="text-align:right"><strong>24,492</strong></td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3>研发形态</h3>
+            <p class="prose">单人全栈开发 + Claude Code 技能编排。项目内建 24 个 Skill、4 份规则文件、项目级 <code>CLAUDE.md</code> 与代码风格文档，所有任务强制经 <code>orchestrator</code> 编排。</p>
+            <p class="prose">这一形态直接决定 I 章的判定方式：Checklist 假设"至少两名种子成员"，本项目应以<strong>"单人在无外部介入下可持续跑通全流程"</strong>替代判定。目前流程走到了 MR 之前，MR 之后（PR、CI、Review、发布验证）尚未建立。</p>
+
+            <h3>交付时间线</h3>
+            <div class="timeline">
+                <div class="tl-item"><time>10-14</time><div><span class="sha">709c211</span> 项目初始化，fe / server 以 subtree 方式并入</div></div>
+                <div class="tl-item key"><time>10-19</time><div><span class="sha">e80cae3</span> 引入 CLAUDE.md 与 CODE_STYLE.md</div></div>
+                <div class="tl-item"><time>11-02</time><div><span class="sha">2c778c7</span> v1.1 地域化三餐推荐模块</div></div>
+                <div class="tl-item"><time>11-02</time><div><span class="sha">877498e</span> 修复页面刷新后需重新登录</div></div>
+                <div class="tl-item key"><time>11-23</time><div>产品设计文档落档（admin-console，1,523 行）</div></div>
+                <div class="tl-item"><time>11-24</time><div><span class="sha">a3476be</span> 地域推荐改市级 adcode，三餐表合并</div></div>
+                <div class="tl-item"><time>11-24</time><div><span class="sha">a75db0a</span> 归档产品设计文档与任务记录</div></div>
+                <div class="tl-item key"><time>11-25</time><div><span class="sha">b7ca2c3</span> 管理后台后端接口与审计（P1）</div></div>
+                <div class="tl-item key"><time>11-25</time><div><span class="sha">9178fdf</span> 管理后台前端（React 19 + antd 6 + Vite 8）</div></div>
+                <div class="tl-item"><time>11-25</time><div><span class="sha">c545154</span> 修复取消订单异常与菜品价格校验</div></div>
+                <div class="tl-item"><time>11-25</time><div><span class="sha">0a48948</span> 统一 TypeScript 7 与工程配置</div></div>
+            </div>
+        </section>
+
+        <!-- ── 05 工程现状 ───────────────────── -->
+        <section id="facts">
+            <div class="sec-head">
+                <div class="sec-num">05 / 工程现状</div>
+                <h2>先说清有什么、没有什么</h2>
+                <p class="sec-desc">现场抽查最容易出问题的地方，是"把元数据当成能力"。这一节把两者的边界划开。</p>
+            </div>
+
+            <div class="split">
+                <div class="panel good">
+                    <h4>已具备</h4>
+                    <ul class="mini-list">
+                        <li><span class="k">需求 → 产品设计文档</span><span class="v">8 份</span></li>
+                        <li><span class="k">Given-When-Then 验收标准</span><span class="v">54 条 AC</span></li>
+                        <li><span class="k">页面版式与方法规格</span><span class="v">3 组 md + json</span></li>
+                        <li><span class="k">任务执行档案</span><span class="v">4 份</span></li>
+                        <li><span class="k">项目云图（Mermaid）</span><span class="v">5 张图</span></li>
+                        <li><span class="k">技能编排体系</span><span class="v">24 skill / 4 规则</span></li>
+                        <li><span class="k">类型检查</span><span class="v">server · admin</span></li>
+                        <li><span class="k">构建</span><span class="v">fe:h5 · admin</span></li>
+                        <li><span class="k">规范检查</span><span class="v">oxlint</span></li>
+                    </ul>
+                </div>
+
+                <div class="panel bad">
+                    <h4>尚不具备</h4>
+                    <ul class="mini-list">
+                        <li><span class="k">测试框架</span><span class="v x">无 vitest / jest</span></li>
+                        <li><span class="k">测试文件</span><span class="v x">0 个</span></li>
+                        <li><span class="k">测试脚本</span><span class="v x">无 npm test</span></li>
+                        <li><span class="k">CI 配置</span><span class="v x">无 workflow</span></li>
+                        <li><span class="k">PR 流程</span><span class="v x">直推 master</span></li>
+                        <li><span class="k">Review 记录</span><span class="v x">无</span></li>
+                        <li><span class="k">构建制品</span><span class="v x">无归档 / 无 tag</span></li>
+                        <li><span class="k">发布验证</span><span class="v x">无脚本 / 无冒烟</span></li>
+                    </ul>
+                </div>
+            </div>
+
+            <h3>已有验证的实际性质</h3>
+            <p class="prose">任务档案中记录的"接口验收 53/53 通过""D6 业务端回归 4/4 通过"，是开发者在本地对开发库执行的<strong>人工验证</strong>，性质是手工回归，不是自动化测试：</p>
+            <ul class="checklist" style="margin-top:14px">
+                <li><span class="mark x">✕</span><div>不可重复执行 <span class="note">—— 没有脚本入口</span></div></li>
+                <li><span class="mark x">✕</span><div>不可机器判定 <span class="note">—— 结论写在文档表格里，不是断言</span></div></li>
+                <li><span class="mark x">✕</span><div>不能作为门禁 <span class="note">—— 没有 CI 消费它</span></div></li>
+                <li><span class="mark x">✕</span><div>无法在改动后自动回归 <span class="note">—— 改动一次要重做一次</span></div></li>
+            </ul>
+            <p class="prose" style="margin-top:14px">这一点必须在验收现场主动说明，否则会被误认为 C 章已达成。</p>
+        </section>
+
+        <!-- ── 06 逐章核验 ───────────────────── -->
+        <section id="chapters">
+            <div class="sec-head">
+                <div class="sec-num">06 / 逐章核验</div>
+                <h2>A 到 I，逐项对照</h2>
+                <p class="sec-desc">每章给出：判定、逐项证据、差距、补齐动作。证据均可现场复现。</p>
+            </div>
+
+            <!-- A -->
+            <h3>A · AI First <span class="pill partial">部分符合 · 6/8</span></h3>
+            <div class="tw">
+                <table>
+                    <thead>
+                        <tr><th style="width:56px">编号</th><th>验收项</th><th style="width:100px">判定</th><th>证据</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td class="mono">A1</td><td>AI 参与真实需求澄清</td><td><span class="pill ok">符合</span></td><td>任务档案 20261123-001/002/003 的"用户确认的决策"表；管理后台文档记录了使用者、管理对象、账号体系三项裁决</td></tr>
+                        <tr><td class="mono">A2</td><td>AI 参与方案分析</td><td><span class="pill ok">符合</span></td><td>task 20261123-002 记录腾讯位置服务选型、市级 adcode 方案、服务端权威解析（防客户端污染同城推荐）</td></tr>
+                        <tr><td class="mono">A3</td><td>AI 参与开发 Plan</td><td><span class="pill ok">符合</span></td><td>task 20261124-001 的"阶段与状态"表（S1/S2/S3 + 关卡 G2）与方案文件路径</td></tr>
+                        <tr><td class="mono">A4</td><td>AI 参与编码或修改</td><td><span class="pill ok">符合</span></td><td>提交 <code>b7ca2c3</code>（后端）、<code>9178fdf</code>（前端）、<code>a3476be</code>（adcode 改造）</td></tr>
+                        <tr><td class="mono">A5</td><td>AI 参与测试</td><td><span class="pill partial">部分符合</span></td><td>档案记录了 tsc / build / 接口验收 53 项 / 4 条回归的执行与结论，但无测试代码</td></tr>
+                        <tr><td class="mono">A6</td><td>AI 根据测试失败结果继续修改</td><td><span class="pill partial">部分符合</span></td><td><code>c545154</code> 修正取消订单异常与价格校验；<code>877498e</code> 修复登录态丢失。修复成立，但"失败 → 诊断"的过程无留存</td></tr>
+                        <tr><td class="mono">A7</td><td>AI 参与 Review</td><td><span class="pill fail">不符合</span></td><td>无 PR、无 Review 记录</td></tr>
+                        <tr><td class="mono">A8</td><td>AI 参与反馈问题分析或修复</td><td><span class="pill partial">部分符合</span></td><td>两次真实缺陷修复，但无独立分析档案（现象、根因、影响面、修复层）</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="prose" style="margin-top:16px"><strong>差距：</strong>A7 完全缺失；A5/A6/A8 缺"过程留痕"——只有结论，没有红灯、失败输出、根因定位的原始记录。</p>
+            <p class="prose"><strong>补齐：</strong>建立 <code>docs/reviews/</code>，每次 PR 的 AI Review 原文归档，文件名带 PR 号与提交 SHA；修复类任务补"缺陷编号 / 现象 / 请求记录 / 根因 / 修复层 / 回归用例"六段式档案。</p>
+
+            <!-- B -->
+            <h3>B · 验证左移 <span class="pill partial">部分符合 · 2/5</span></h3>
+            <div class="tw">
+                <table>
+                    <thead>
+                        <tr><th style="width:56px">编号</th><th>验收项</th><th style="width:100px">判定</th><th>证据</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td class="mono">B1</td><td>开发开始之前存在明确验收标准</td><td><span class="pill ok">符合</span></td><td><strong>强证据。</strong><code>04_验收条件.md</code> 落档 2026-11-23，对应功能提交为 11-24 / 11-25。时序上验收标准早于实现，且采用 Given-When-Then，P1 每项 ≥2 场景、P2 每项 ≥1 场景</td></tr>
+                        <tr><td class="mono">B2</td><td>验收标准可以转化为可执行验证</td><td><span class="pill partial">部分符合</span></td><td>AC 写法本身可执行（Given 前置数据、When 请求、Then 断言），但未落成测试代码，仅人工核对 53 项</td></tr>
+                        <tr><td class="mono">B3</td><td>Plan 中包含测试和验证方案</td><td><span class="pill partial">部分符合</span></td><td>task 20261124-001 的"校验（L1）"列明 tsc / build / 53 项接口验收 / D6 回归，但位于收尾段而非 Plan 段，未按 AC 逐条分解</td></tr>
+                        <tr><td class="mono">B4</td><td>关键边界场景在开发之前已经被识别</td><td><span class="pill ok">符合</span></td><td>显式覆盖：非法价格、并发注销（<code>UPDATE … WHERE status = 1</code> 影响行数）、并发积分调整（<code>SELECT … FOR UPDATE</code>）、reason 过短、pageSize 上限、审计写入失败整体回滚、下单用户已退家庭时事务回滚</td></tr>
+                        <tr><td class="mono">B5</td><td>验收标准与最终测试结果能够对应</td><td><span class="pill partial">部分符合</span></td><td>结论为"53/53 对照 04_验收条件.md 通过"，是汇总数字；无逐条 AC 的通过记录与日志</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="prose" style="margin-top:16px"><strong>判断：</strong>B1 与 B4 是本项目最扎实的部分，可作为验收亮点。B2/B3/B5 的断点相同——<strong>验收标准止步于文档，未下沉为断言</strong>。</p>
+
+            <!-- C -->
+            <h3>C · 自动化测试体系 <span class="pill fail">不符合 · 0/7</span></h3>
+            <p class="prose" style="margin-bottom:14px"><strong>事实：</strong>三个 <code>package.json</code> 均无测试框架依赖，无 <code>test</code> 脚本；仓库内找不到任何 <code>*.test.*</code> / <code>*.spec.*</code> 文件。</p>
+            <ul class="checklist">
+                <li><span class="mark x">✕</span><div>C1 Unit Test</div></li>
+                <li><span class="mark x">✕</span><div>C2 Integration Test</div></li>
+                <li><span class="mark x">✕</span><div>C3 核心 E2E Test</div></li>
+                <li><span class="mark x">✕</span><div>C4 测试能够自动执行</div></li>
+                <li><span class="mark x">✕</span><div>C5 测试失败能返回明确日志</div></li>
+                <li><span class="mark x">✕</span><div>C6 开发人员本地可执行</div></li>
+                <li><span class="mark x">✕</span><div>C7 AI 能够调用测试</div></li>
+            </ul>
+            <h4>建议技术选型</h4>
+            <div class="tw">
+                <table>
+                    <thead><tr><th>子项目</th><th>框架</th><th>理由</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>server</code></td><td>Vitest + Supertest</td><td>与 TS 原生契合，Express 路由可直测</td></tr>
+                        <tr><td><code>admin</code></td><td>Vitest + @testing-library/react + MSW</td><td>React 19 组件测试</td></tr>
+                        <tr><td><code>fe</code></td><td>Vitest（纯函数）+ Playwright（核心路径）</td><td>uni-app 页面难单测，优先覆盖 utils 与关键交互</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- D -->
+            <h3>D · AI 自验证闭环 <span class="pill partial">部分符合 · 3/7</span></h3>
+            <div class="tw">
+                <table>
+                    <thead><tr><th style="width:56px">编号</th><th>验收项</th><th style="width:100px">判定</th><th>说明</th></tr></thead>
+                    <tbody>
+                        <tr><td class="mono">D1</td><td>AI 修改代码</td><td><span class="pill ok">符合</span></td><td><code>b7ca2c3</code>、<code>9178fdf</code>、<code>c545154</code></td></tr>
+                        <tr><td class="mono">D2</td><td>AI 主动运行测试</td><td><span class="pill partial">部分符合</span></td><td>主动执行 tsc、build、lint，但项目无测试可跑</td></tr>
+                        <tr><td class="mono">D3</td><td>测试失败</td><td><span class="pill partial">部分符合</span></td><td><code>c545154</code> 说明验证中发现了问题，但失败现场未留存</td></tr>
+                        <tr><td class="mono">D4</td><td>AI 读取失败信息</td><td><span class="pill fail">不符合</span></td><td>无失败输出、无诊断过程的原始记录</td></tr>
+                        <tr><td class="mono">D5</td><td>AI 修改代码</td><td><span class="pill ok">符合</span></td><td><code>c545154</code>——"读到异常行为 → 修正返回语义"的典型</td></tr>
+                        <tr><td class="mono">D6</td><td>AI 重新测试</td><td><span class="pill partial">部分符合</span></td><td>修改后复跑 tsc / build，非测试复跑</td></tr>
+                        <tr><td class="mono">D7</td><td>所有必要验证通过后才提交 PR</td><td><span class="pill fail">不符合</span></td><td>无 PR，直接提交 master</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="prose" style="margin-top:16px"><strong>差距：</strong>D 章缺最关键的一环——<strong>"红 → 读日志 → 改 → 绿"的可追溯序列</strong>。这正是 Checklist 称其为"L3 最重要的验收项之一"的原因：它证明 AI 能被验证结果驱动，而不只是被提示词驱动。</p>
+
+            <!-- E -->
+            <h3>E · PR 合并门禁 <span class="pill fail">不符合 · 0/9</span></h3>
+            <p class="prose" style="margin-bottom:14px"><strong>事实：</strong><code>git log</code> 显示 21 个提交全部在 master 上线性推进，无功能分支、无 PR、无合并提交（仅有的 merge commit 是 10-14 的 subtree 引入）。远程指向 GitHub，但未启用分支保护。</p>
+            <ul class="checklist">
+                <li><span class="mark x">✕</span><div>E1 主干禁止直接 Push</div></li>
+                <li><span class="mark x">✕</span><div>E2 所有正常代码通过 PR 合入</div></li>
+                <li><span class="mark x">✕</span><div>E3 PR 自动触发 CI</div></li>
+                <li><span class="mark x">✕</span><div>E4 Unit Test 为 Required Check</div></li>
+                <li><span class="mark x">✕</span><div>E5 Integration Test 为 Required Check</div></li>
+                <li><span class="mark x">✕</span><div>E6 核心 E2E 为 Required Check</div></li>
+                <li><span class="mark x">✕</span><div>E7 必要 Build / Compile 为 Required Check</div></li>
+                <li><span class="mark x">✕</span><div>E8 Required Check 失败时禁止 Merge</div></li>
+                <li><span class="mark x">✕</span><div>E9 所有 Required Check 通过后才允许 Merge</div></li>
+            </ul>
+            <p class="prose" style="margin-top:16px">这是 3 周计划中优先级最高的部分——它同时解决 E、F、G、H 四章。</p>
+
+            <!-- F -->
+            <h3>F · AI 与人工 Review <span class="pill fail">不符合 · 0/5</span></h3>
+            <ul class="checklist">
+                <li><span class="mark x">✕</span><div>F1 PR 自动或主动执行 AI Review</div></li>
+                <li><span class="mark x">✕</span><div>F2 AI Review 结果可追溯</div></li>
+                <li><span class="mark x">✕</span><div>F3 AI Review 发现问题后存在处理记录</div></li>
+                <li><span class="mark x">✕</span><div>F4 关键代码仍由人进行最终 Review</div></li>
+                <li><span class="mark x">✕</span><div>F5 Review 与 CI 验证都完成后才能进入 Merge</div></li>
+            </ul>
+            <p class="prose" style="margin-top:16px"><strong>单人项目的替代方案：</strong>"人工 Review"需重新定义。建议采用"AI 初审 + 作者隔日终审"双轨制——PR 上先由 AI 出具 Review，作者在冷却期后以 reviewer 身份复核并留痕。这比"自己看一遍"更接近 Checklist 的意图：<strong>审查与实现分离</strong>。</p>
+
+            <!-- G -->
+            <h3>G · CI/CD 与发布验证 <span class="pill fail">不符合 · 0/5</span></h3>
+            <ul class="checklist">
+                <li><span class="mark x">✕</span><div>G1 Merge 后能够完成自动构建</div></li>
+                <li><span class="mark x">✕</span><div>G2 形成可追溯制品</div></li>
+                <li><span class="mark x">✕</span><div>G3 存在明确发布或部署流程</div></li>
+                <li><span class="mark x">✕</span><div>G4 存在发布后的验证</div></li>
+                <li><span class="mark x">✕</span><div>G5 CI/CD 日志可追溯到对应 Commit / PR</div></li>
+            </ul>
+            <p class="prose" style="margin-top:16px">目前只有本地 <code>npm run build</code>：产物无归档、无版本标识、无部署脚本、无发布后冒烟。Checklist 明确"L3 不要求 AI 自动发布到生产，但发布过程和验证过程必须纳入统一工程流程"——最低要求是：<strong>一次构建 → 一个可追溯制品 → 一次发布后验证 → 日志能回到提交</strong>。</p>
+
+            <!-- H -->
+            <h3>H · 反馈闭环 <span class="pill partial">部分符合 · 2/5</span></h3>
+            <div class="tw">
+                <table>
+                    <thead><tr><th style="width:56px">编号</th><th>验收项</th><th style="width:100px">判定</th><th>证据 / 说明</th></tr></thead>
+                    <tbody>
+                        <tr><td class="mono">H1</td><td>反馈有记录</td><td><span class="pill partial">部分符合</span></td><td><code>877498e</code>（刷新后需重新登录）为真实反馈驱动的修复，但无缺陷编号与现象记录</td></tr>
+                        <tr><td class="mono">H2</td><td>修复任务有记录</td><td><span class="pill partial">部分符合</span></td><td>提交信息 + 任务档案"遗留项"段记录了待办，未形成独立修复档案</td></tr>
+                        <tr><td class="mono">H3</td><td>修复存在自动测试</td><td><span class="pill fail">不符合</span></td><td>无测试</td></tr>
+                        <tr><td class="mono">H4</td><td>修复经过同样 PR 门禁</td><td><span class="pill fail">不符合</span></td><td>无门禁</td></tr>
+                        <tr><td class="mono">H5</td><td>最终验证结果可追溯</td><td><span class="pill partial">部分符合</span></td><td>修复后经人工复验，结论记录在提交与档案中，无日志</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="prose" style="margin-top:16px">完整闭环链是 <strong>反馈 → 任务 → AI 分析 → 修复 → 自动测试 → PR → CI → 发布 → 重新验证</strong>。本项目前四环真实存在，后五环缺失。</p>
+
+            <!-- I -->
+            <h3>I · 团队独立能力 <span class="pill na">不适用 · 需重新定义</span></h3>
+            <p class="prose" style="margin-bottom:14px">Checklist 要求"至少两名种子成员在顾问不介入下完成 12 项动作"。本项目为单人开发，按原文不可判定。建议以"单人在 60 分钟内现场复现一次完整流程"替代：</p>
+            <div class="tw">
+                <table>
+                    <thead><tr><th style="width:52px">序号</th><th>动作</th><th style="width:110px">当前可演示</th></tr></thead>
+                    <tbody>
+                        <tr><td class="mono">1</td><td>理解需求</td><td><span class="pill ok">可以</span></td></tr>
+                        <tr><td class="mono">2</td><td>与 AI 澄清</td><td><span class="pill ok">可以</span></td></tr>
+                        <tr><td class="mono">3</td><td>定义验收标准</td><td><span class="pill ok">可以</span></td></tr>
+                        <tr><td class="mono">4</td><td>形成 Plan</td><td><span class="pill ok">可以</span></td></tr>
+                        <tr><td class="mono">5</td><td>驱动 AI 完成开发</td><td><span class="pill ok">可以</span></td></tr>
+                        <tr><td class="mono">6</td><td>使用自动验证</td><td><span class="pill fail">无</span></td></tr>
+                        <tr><td class="mono">7</td><td>处理测试失败</td><td><span class="pill fail">无</span></td></tr>
+                        <tr><td class="mono">8</td><td>创建 PR</td><td><span class="pill fail">无</span></td></tr>
+                        <tr><td class="mono">9</td><td>处理 CI 失败</td><td><span class="pill fail">无</span></td></tr>
+                        <tr><td class="mono">10</td><td>处理 AI / Human Review</td><td><span class="pill fail">无</span></td></tr>
+                        <tr><td class="mono">11</td><td>完成 Merge</td><td><span class="pill fail">无</span></td></tr>
+                        <tr><td class="mono">12</td><td>完成发布验证</td><td><span class="pill fail">无</span></td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="prose" style="margin-top:16px">当前可演示 <strong>5/12</strong>。补齐 P0–P2 后可完整演示。</p>
+        </section>
+
+        <!-- ── 07 AC 映射 ────────────────────── -->
+        <section id="mapping">
+            <div class="sec-head">
+                <div class="sec-num">07 / AC → 测试映射</div>
+                <h2>只差最后一步翻译</h2>
+                <p class="sec-desc">54 条 AC 已经是接近可执行规格的文档。按下面的方式落地，B2 与 B5 会一次成立。</p>
+            </div>
+
+            <h3>映射规则</h3>
+            <div class="tw">
+                <table>
+                    <thead><tr><th>AC 要素</th><th>测试落点</th></tr></thead>
+                    <tbody>
+                        <tr><td>Given（库中数据）</td><td>测试夹具 / 事务内造数，用例结束回滚</td></tr>
+                        <tr><td>When（HTTP 请求）</td><td>Supertest 直接打 Express app，不启端口</td></tr>
+                        <tr><td>Then（响应 + 副作用）</td><td>断言响应体 + 查库断言 + 断言审计表新增行</td></tr>
+                        <tr><td><code>[待确认]</code> 标记项</td><td>提取为测试常量，变更时只改一处</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3>分层落点</h3>
+            <div class="tw">
+                <table>
+                    <thead><tr><th>AC 范围</th><th style="width:110px">层级</th><th>目标文件</th></tr></thead>
+                    <tbody>
+                        <tr><td>F1-04/05/06（token 与密码规则）</td><td>Unit</td><td><code>server/tests/unit/utils/password.test.ts</code></td></tr>
+                        <tr><td>F1-01/02/03（登录与锁定）</td><td>Integration</td><td><code>server/tests/integration/admin/auth.spec.ts</code></td></tr>
+                        <tr><td>F2-08（并发注销）</td><td>Integration</td><td><code>…/admin/family.spec.ts</code></td></tr>
+                        <tr><td>F5-02/04（取消订单退积分、事务回滚）</td><td>Integration</td><td><code>…/admin/order.spec.ts</code></td></tr>
+                        <tr><td>F6.2-03（并发积分调整）</td><td>Integration</td><td><code>…/admin/points.spec.ts</code></td></tr>
+                        <tr><td>F8-01（审计失败整体回滚）</td><td>Integration</td><td><code>…/admin/audit.spec.ts</code></td></tr>
+                        <tr><td>通用验收（分页上限、camelCase、时间格式、reason 校验）</td><td>Unit + Integration</td><td><code>server/tests/unit/utils/format.test.ts</code> 及各 controller 用例</td></tr>
+                        <tr><td>高危二次确认（原因不足 4 字按钮置灰）</td><td>Unit（组件）</td><td><code>admin/tests/components/danger-confirm.test.tsx</code></td></tr>
+                        <tr><td>登录 → 注销家庭 → 审计可查</td><td>Core E2E</td><td><code>admin/tests/e2e/admin-critical-path.spec.ts</code></td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3>命名约定</h3>
+            <p class="prose" style="margin-bottom:12px">用例名以 AC 编号开头，让测试输出本身成为 B5 要求的"验收标准与结果对应表"：</p>
+            <div class="codeblock">AC-F5-02 强制取消订单并退积分 <span class="c">›</span> 应退还 30 积分并恢复库存 2
+<span class="g">✓</span> AC-F5-02 强制取消订单并退积分 <span class="c">(41 ms)</span>
+
+<span class="c">$ npm test -- --reporter=verbose</span></div>
+        </section>
+
+        <!-- ── 08 证据索引 ───────────────────── -->
+        <section id="evidence">
+            <div class="sec-head">
+                <div class="sec-num">08 / 证据索引</div>
+                <h2>现场抽查用哪条命令</h2>
+            </div>
+
+            <h3>文档类</h3>
+            <div class="tw">
+                <table>
+                    <thead><tr><th>证据</th><th>路径</th></tr></thead>
+                    <tbody>
+                        <tr><td>产品设计（5 份）</td><td><code>docs/lijianxin/product-designer/admin-console_20261123/</code></td></tr>
+                        <tr><td>验收条件（54 条 AC）</td><td><code>…/admin-console_20261123/04_验收条件.md</code></td></tr>
+                        <tr><td>家庭模块设计（4 份）</td><td><code>docs/lijianxin/product-designer/family-modules_20261123/</code></td></tr>
+                        <tr><td>页面版式规格（3 组）</td><td><code>docs/lijianxin/page-layout-designer/</code></td></tr>
+                        <tr><td>任务执行档案（4 份）</td><td><code>docs/lijianxin/tasks/history/2026-11/</code></td></tr>
+                        <tr><td>项目云图</td><td><code>docs/project-cloud-map.md</code></td></tr>
+                        <tr><td>数据库说明与 schema</td><td><code>server/docs/DATABASE.md</code>、<code>jiawei_db_schema.sql</code></td></tr>
+                        <tr><td>迁移脚本（4 个）</td><td><code>server/docs/migrations/</code></td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3>代码与流程类</h3>
+            <div class="tw">
+                <table>
+                    <thead><tr><th>证据</th><th>路径 / 命令</th></tr></thead>
+                    <tbody>
+                        <tr><td>AI 编排体系</td><td><code>.claude/skills/</code>（24 个）、<code>.claude/rules/</code>（4 份）</td></tr>
+                        <tr><td>项目级指引</td><td><code>CLAUDE.md</code> 及各子项目 <code>CODE_STYLE*.md</code></td></tr>
+                        <tr><td>提交历史</td><td><code>git log --oneline --date=short --pretty=format:"%h %ad %s"</code></td></tr>
+                        <tr><td>类型检查</td><td><code>cd server &amp;&amp; npx tsc --noEmit</code>；<code>cd admin &amp;&amp; npx tsc --noEmit</code></td></tr>
+                        <tr><td>构建</td><td><code>cd fe &amp;&amp; npm run build:h5</code>；<code>cd admin &amp;&amp; npm run build</code></td></tr>
+                        <tr><td>规范检查</td><td><code>cd server &amp;&amp; npm run lint</code></td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3>现场可演示 / 不可演示</h3>
+            <div class="tw">
+                <table>
+                    <thead><tr><th>场景</th><th style="width:110px">可演示</th></tr></thead>
+                    <tbody>
+                        <tr><td>展示 AC 文档早于实现的时序</td><td><span class="pill ok">可以</span></td></tr>
+                        <tr><td>展示任务档案的完整执行链路</td><td><span class="pill ok">可以</span></td></tr>
+                        <tr><td>展示技能编排的触发与产出</td><td><span class="pill ok">可以</span></td></tr>
+                        <tr><td>跑一次三层自动化测试</td><td><span class="pill fail">不可</span></td></tr>
+                        <tr><td>提交一个失败 PR 验证阻断</td><td><span class="pill fail">不可</span></td></tr>
+                        <tr><td>展示 CI 日志回查提交</td><td><span class="pill fail">不可</span></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ── 09 补齐路线 ───────────────────── -->
+        <section id="roadmap">
+            <div class="sec-head">
+                <div class="sec-num">09 / 补齐路线</div>
+                <h2>先能验，再能拦，后能发</h2>
+                <p class="sec-desc">每阶段都有独立的机器可判定验收标准，不靠"做完了"的口头声明。</p>
+            </div>
+
+            <div class="phase">
+                <div class="phase-head">
+                    <span class="phase-code">P0</span>
+                    <h3>测试地基</h3>
+                    <span class="dur">预计 1 周</span>
+                </div>
+                <p class="prose">让仓库里第一次存在可执行的三层测试。</p>
+                <div class="tw">
+                    <table>
+                        <thead><tr><th>任务</th><th>产出</th><th>验收标准（机器可判定）</th></tr></thead>
+                        <tbody>
+                            <tr><td>引入测试框架</td><td>server：vitest + supertest；admin：vitest + testing-library + msw；fe：vitest</td><td>三个 <code>package.json</code> 出现 <code>test</code> 脚本，<code>npm test</code> 能运行</td></tr>
+                            <tr><td>建三层目录</td><td><code>server/tests/{unit,integration,e2e}</code>、<code>admin/tests/</code></td><td>目录存在，各层至少 1 个可运行用例</td></tr>
+                            <tr><td>AC 落成用例</td><td>按第 07 节映射，优先 F1 / F5 / F8</td><td><code>AC-</code> 前缀用例数 ≥ 30，全部通过</td></tr>
+                            <tr><td>失败信息可读</td><td>统一 reporter 配置</td><td>故意改坏一个断言，输出含用例名、期望、实际、文件行号</td></tr>
+                            <tr><td>本地一键验证</td><td>根 <code>package.json</code> 增加 <code>npm run verify</code></td><td>一条命令串起 typecheck + lint + 三层测试</td></tr>
+                            <tr><td>AI 可调用</td><td><code>CLAUDE.md</code> 写清验证命令</td><td>任务档案中出现"AI 执行 npm run verify"的记录</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="callout"><b>完成标志：</b>C1–C7 全部成立；B2 / B5 自动成立；D2 / D4 / D6 具备可留痕的对象。</div>
+            </div>
+
+            <div class="phase">
+                <div class="phase-head">
+                    <span class="phase-code">P1</span>
+                    <h3>PR 门禁与 CI</h3>
+                    <span class="dur">预计 1 周</span>
+                </div>
+                <p class="prose">让机器而不是人，决定代码能不能进主干。</p>
+                <div class="tw">
+                    <table>
+                        <thead><tr><th>任务</th><th>产出</th><th>验收标准</th></tr></thead>
+                        <tbody>
+                            <tr><td>分支模型</td><td>功能分支 <code>feat/*</code>、<code>fix/*</code>；master 只接受 PR</td><td>master 保护规则开启，直推被拒</td></tr>
+                            <tr><td>CI 流水线</td><td>typecheck / lint / unit / integration / build</td><td>PR 提交即自动触发</td></tr>
+                            <tr><td>Required Checks</td><td>上述 5 项设为必需</td><td>任一项失败时 Merge 按钮不可用</td></tr>
+                            <tr><td>PR 模板</td><td>关联 AC、验证命令、失败日志摘要</td><td>新建 PR 自动带出模板</td></tr>
+                            <tr><td>失败阻断演练</td><td>提交一个故意失败的 PR</td><td>现场可见：CI 红 → Merge 被禁</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="callout"><b>完成标志：</b>E1–E9 全部成立；V1 / V2 / V3 三条否决项解除。</div>
+            </div>
+
+            <div class="phase">
+                <div class="phase-head">
+                    <span class="phase-code">P2</span>
+                    <h3>Review、发布与反馈闭环</h3>
+                    <span class="dur">预计 1 周</span>
+                </div>
+                <p class="prose">补齐 F、G、H 三章，形成完整闭环。</p>
+                <div class="tw">
+                    <table>
+                        <thead><tr><th>任务</th><th>产出</th><th>验收标准</th></tr></thead>
+                        <tbody>
+                            <tr><td>AI Review</td><td>PR 上运行 AI Review，输出归档 <code>docs/reviews/&lt;PR号&gt;-&lt;SHA&gt;.md</code></td><td>F1 / F2 成立；发现项有处置记录</td></tr>
+                            <tr><td>人工终审</td><td>AI 初审 + 作者冷却期后终审，留 reviewer 记录</td><td>F4 / F5 成立</td></tr>
+                            <tr><td>构建制品</td><td>CI 产出带 SHA 的构建包，记录 digest</td><td>G1 / G2 成立</td></tr>
+                            <tr><td>发布流程</td><td><code>deploy/</code> 脚本 + 发布清单，记录目标环境与版本</td><td>G3 成立</td></tr>
+                            <tr><td>发布后验证</td><td>冒烟脚本（健康检查 + 关键接口）</td><td>G4 / G5 成立</td></tr>
+                            <tr><td>反馈闭环</td><td>缺陷档案模板 + 修复必带回归用例</td><td>H1–H5 成立</td></tr>
+                            <tr><td>验证档案</td><td><code>docs/verify/</code> 三段式（红 / 改 / 绿）</td><td>D3 / D4 / D6 成立</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="callout"><b>完成标志：</b>九章全部符合或部分符合，一票否决 0 触发，可申请正式验收。</div>
+            </div>
+
+            <div class="callout" style="margin-top:18px;border-left:3px solid var(--bad)">
+                <b>如果时间受限，只做一件事：</b>P1 的"CI + Required Checks + 失败阻断演练"。Checklist 把"测试失败仍然可以正常 Merge""CI 可以随便绕过"列为直接否决项，而这两项的解法是同一个动作。测试覆盖多少条 AC 是加分项，门禁存不存在是及格线。
+            </div>
+        </section>
+
+        <!-- ── 10 现场脚本 ───────────────────── -->
+        <section id="onsite">
+            <div class="sec-head">
+                <div class="sec-num">10 / 现场脚本</div>
+                <h2>45–60 分钟怎么走</h2>
+                <p class="sec-desc">按 Checklist 第八部分的四段式设计，并标注本项目当前的演示能力。</p>
+            </div>
+
+            <div class="onsite">
+                <div class="part">
+                    <div class="part-head"><h4>第一部分 · 项目与流程说明</h4><span class="part-time">10 MIN</span></div>
+                    <p>演示一条完整链路，建议选管理后台 P1（20261124-001）：需求 → 产品设计文档 → 验收条件（54 条 AC）→ Plan（阶段表 + 关卡 G2）→ 实现（<code>b7ca2c3</code>、<code>9178fdf</code>）→ 验证（tsc / build / 53 项接口验收）→ 修复（<code>c545154</code>）→ 如实说明 PR / CI / Review / 发布尚未建立。</p>
+                    <p><strong>要点：</strong>主动框定"前六步有据、后四步待建"，避免验收人在抽查阶段才发现，反而失分。</p>
+                </div>
+
+                <div class="part">
+                    <div class="part-head"><h4>第二部分 · 随机抽查</h4><span class="part-time">20 MIN</span></div>
+                    <p>可任选：近期需求 <code>task_20261123-002</code>（含 5 项遗留项）、提交 <code>a3476be</code> 或 <code>c545154</code>、验证记录（task 20261124-001 校验表）、失败记录（<code>c545154</code> 的修复动机，需口头补充现象）。</p>
+                    <div class="flag">风险提示：第 3、4 项只能提供文档结论，无法提供日志原文。若被追问"失败输出在哪"，如实回答并指向 P2 的 <code>docs/verify/</code> 计划。</div>
+                </div>
+
+                <div class="part">
+                    <div class="part-head"><h4>第三部分 · 现场门禁测试</h4><span class="part-time">15 MIN</span></div>
+                    <p><strong>当前无法完成。</strong>没有 CI，提交失败的 PR 不会被拦截，因为不存在 PR。</p>
+                    <p>建议 P1 完成后补做：建 <code>feat/ci-block-demo</code> 分支 → 提交故意失败的用例 → 开 PR → 展示 CI 红与 Merge 禁用 → 修复 → 展示 CI 绿与 Merge 可用。</p>
+                </div>
+
+                <div class="part">
+                    <div class="part-head"><h4>第四部分 · 独立能力</h4><span class="part-time">15 MIN</span></div>
+                    <p>对单人项目，演示"给你一个新需求，你会怎么让 AI 完成"。现阶段可完整讲到第 5 步，第 6 步诚实说明"自动验证待建"。</p>
+                    <p>避免 Checklist 点名的错误答案（"我打开 Claude Code 让它写代码"），应展示项目实际存在的编排链路：</p>
+                    <div class="codeblock">需求 <span class="c">→</span> orchestrator 意图识别
+     <span class="c">→</span> product-designer 出产品设计与 AC
+     <span class="c">→</span> page-layout-designer 出版式与方法规格
+     <span class="c">→</span> code-generator 实现
+     <span class="c">→</span> 手工 / 自动验证
+     <span class="c">→</span> （待建）PR <span class="c">→</span> CI <span class="c">→</span> Review <span class="c">→</span> Merge <span class="c">→</span> 发布验证</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ── 11 结语 ───────────────────────── -->
+        <section id="conclusion">
+            <div class="sec-head">
+                <div class="sec-num">11 / 结语</div>
+                <h2>强项要讲，短板更要讲</h2>
+            </div>
+
+            <h3>真正做成的三件事</h3>
+            <div class="closing-grid">
+                <div class="closing-card">
+                    <span class="n">01</span>
+                    <h4>验收标准前置且成体系</h4>
+                    <p>54 条 Given-When-Then AC，覆盖成功、失败、并发、边界四类场景，时序上确实早于实现。对应 B1 与 B4。</p>
+                </div>
+                <div class="closing-card">
+                    <span class="n">02</span>
+                    <h4>过程档案完整</h4>
+                    <p>4 份任务档案记录范围确认、决策裁定、阶段状态、校验结论、遗留项，可回溯每一步的输入与输出。</p>
+                </div>
+                <div class="closing-card">
+                    <span class="n">03</span>
+                    <h4>AI 参与贯穿需求到验证</h4>
+                    <p>不是"AI 写代码"，而是参与产品设计、方案裁决、版式规格、验证设计。对应 A1–A3 与 V4 的反证。</p>
+                </div>
+            </div>
+
+            <h3>必须正视的一句话</h3>
+            <p class="prose" style="margin-bottom:22px"><strong>本项目的工程严谨度体现在文档层，尚未下沉到机器层。</strong>验收标准写得很细，但没有一条能被机器执行；流程设计得很全，但没有一道能被机器拦截。按 Checklist 的判定逻辑，这不是"还差一点"，而是"关键的那一层还没建"。</p>
+
+            <h3>建议的验收结论表述</h3>
+            <p class="final-quote">本项目在 AI First 与验证左移两章表现良好，具备真实的过程证据与可追溯的交付链路；但自动化测试体系、PR 合并门禁、CI/CD 与发布验证三章完全缺失，触发 3 条一票否决项。建议判定为 L2，不通过 L3 验收，待 P0–P2 完成后重新申请。</p>
+
+            <h3>补齐后的预期</h3>
+            <p class="prose">完成 P0–P2 后，本项目将从"文档驱动"转为"验证驱动"，届时可回填 C / E / F / G 四章判定，并补做第三部分的现场门禁演示。预期九章为：A 符合、B 符合、C 符合、D 符合、E 符合、F 符合、G 符合、H 符合、I 按单人标准符合，一票否决 0 触发。</p>
+        </section>
+
+        <footer>
+            <span>jiawei · AI Native L3 验收评审 · 自评稿</span>
+            <span>依据《AI Native L3 正式验收 Checklist》A–I 九章</span>
+            <a href="#verdict">回到结论 ↑</a>
+        </footer>
+
+    </main>
+</div>
+
+<script>
+(function () {
+    // 章节索引高亮
+    var links = Array.prototype.slice.call(document.querySelectorAll('#toc a'));
+    var sections = links.map(function (a) {
+        return document.querySelector(a.getAttribute('href'));
+    }).filter(Boolean);
+
+    if ('IntersectionObserver' in window && sections.length) {
+        var visible = new Set();
+        var io = new IntersectionObserver(function (entries) {
+            entries.forEach(function (e) {
+                if (e.isIntersecting) { visible.add(e.target.id); }
+                else { visible.delete(e.target.id); }
+            });
+            var current = null;
+            for (var i = 0; i < sections.length; i++) {
+                if (visible.has(sections[i].id)) { current = sections[i].id; break; }
+            }
+            if (!current) { return; }
+            links.forEach(function (a) {
+                a.setAttribute('aria-current', a.getAttribute('href') === '#' + current ? 'true' : 'false');
+            });
+        }, { rootMargin: '-72px 0px -55% 0px', threshold: 0 });
+
+        sections.forEach(function (s) { io.observe(s); });
+    }
+
+    // 九章筛选
+    var buttons = Array.prototype.slice.call(document.querySelectorAll('.filter-btn'));
+    var cards = Array.prototype.slice.call(document.querySelectorAll('#cards .card'));
+
+    function apply(filter) {
+        cards.forEach(function (card) {
+            var status = card.getAttribute('data-status');
+            var show = filter === 'all'
+                ? true
+                : filter === 'gap'
+                    ? status !== 'ok'
+                    : status === 'fail';
+            card.hidden = !show;
+        });
+    }
+
+    buttons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            buttons.forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
+            btn.setAttribute('aria-pressed', 'true');
+            apply(btn.getAttribute('data-filter'));
+        });
+    });
+})();
+</script>
