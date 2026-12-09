@@ -20,4 +20,4 @@ trim_trailing_whitespace = false
 indent_size = 2
 
 [*.scss]
-indent_size = 2
+indent_size = 4

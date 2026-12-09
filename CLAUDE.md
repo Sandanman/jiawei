@@ -7,10 +7,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## 项目信息
 
 - **项目名称**：jiawei（家味小札）
-- **仓库结构**：monorepo，包含前端（`fe/`）与后端（`server/`）两个独立子项目
+- **仓库结构**：monorepo，包含三个独立子项目——业务前端（`fe/`）、后端（`server/`）、管理后台（`admin/`）
 - **技术栈总览**：
-  - 前端：uni-app + Vue 3.4.0 + TypeScript + Vite（微信小程序 + H5）
+  - 业务前端：uni-app + Vue 3.4.0 + TypeScript + Vite（微信小程序 + H5）
   - 后端：Express 4.19.2 + TypeScript + MySQL（mysql2）+ JWT
+  - 管理后台：React 19 + TypeScript 7 + antd 6 + CSS Modules + Vite 8（调用 `server` 的 `/api/admin/*`）
 - **包管理器**：npm（根目录仅作任务编排，无独立依赖）
 
 ---
@@ -24,9 +25,10 @@ npm run dev          # 并行启动 fe:dev + server:dev
 # 单独启动
 npm run fe:dev        # cd fe && npm run dev:h5
 npm run server:dev    # cd server && npm run dev
+npm run admin:dev     # cd admin && npm run dev（默认 5174，/api/admin 代理到 3000）
 ```
 
-子项目各自有更完整的命令（详见 `fe/CLAUDE.md` 与 `server/CLAUDE.md`）。
+子项目各自有更完整的命令（详见 `fe/CLAUDE.md`、`server/CLAUDE.md` 与 `admin/CLAUDE.md`）。
 
 ---
 
@@ -40,7 +42,9 @@ npm run server:dev    # cd server && npm run dev
 
 当个人风格与项目规范冲突时，优先遵循项目规范以确保团队协作一致性，同时可在注释中注明个人偏好。
 
-**重要**：fe 与 server 技术栈不同（前端 Vue/uni-app vs 后端 Express），生成代码时需先确认所在子项目，再参考对应的 CLAUDE.md / CODE_STYLE.md。
+**重要**：fe、server、admin 三者技术栈不同（Vue/uni-app vs Express vs React/antd），生成代码时需先确认所在子项目，再参考对应的 CLAUDE.md / CODE_STYLE.md。
+
+**重要**：admin 目录内没有独立 ESLint 配置，**不要假设 `npm run lint` 存在**；格式化由仓库根 `.prettierrc` / `.editorconfig` 继承生效，具体风格见 `admin/CODE_STYLE.md`。
 
 ---
 
@@ -58,12 +62,18 @@ jiawei/
 │   ├── CODE_STYLE.md
 │   ├── CODE_STYLE_PERSONAL.md
 │   └── src/
-└── package.json        # 根目录任务编排（fe:dev / server:dev / dev）
+├── admin/              # 管理后台子项目（React 19 + antd 6 + TS + Vite 8）
+│   ├── CLAUDE.md        # 管理后台专属指引
+│   ├── CODE_STYLE.md
+│   ├── CODE_STYLE_PERSONAL.md
+│   └── src/
+└── package.json        # 根目录任务编排（fe:dev / server:dev / admin:dev / dev）
 ```
 
 **子项目详情**：
 - 前端架构、页面路由、组件约定 → 见 `fe/CLAUDE.md`
 - 后端分层架构、接口约定、响应格式 → 见 `server/CLAUDE.md`
+- 管理后台结构、主题令牌、高危操作规范 → 见 `admin/CLAUDE.md`
 
 ---
 
@@ -146,5 +156,5 @@ node .claude/skills/orchestrator/scripts/check-task-file.mjs docs/lijianxin/task
 
 ---
 
-**由 cheers skill 生成** | **生成时间**：2026-10-15
-**子项目状态**：fe（已有完整配置，2026-06-06 生成）、server（本次新生成）
+**由 cheers skill 生成** | **生成时间**：2026-10-15 | **最近补齐**：2026-12-08（补入 admin 子项目）
+**子项目状态**：fe（完整配置，2026-06-06）、server（完整配置，2026-10-15）、admin（完整配置，2026-12-08）
