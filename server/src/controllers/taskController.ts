@@ -25,7 +25,7 @@ export const listTasksHandler = asyncHandler(async (req: AuthedRequest, res: Res
     if (!familyId) return
 
     const status = req.query.status as TaskStatus | undefined
-    if (status && !VALID_STATUS.includes(status as any)) {
+    if (status && !VALID_STATUS.includes(status as (typeof VALID_STATUS)[number])) {
         return res.fail('status 参数无效')
     }
 

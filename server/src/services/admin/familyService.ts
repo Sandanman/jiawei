@@ -1,7 +1,7 @@
 /**
  * 管理端家庭服务（F2）
  */
-import type { PoolConnection } from 'mysql2/promise'
+import type { PoolConnection, ResultSetHeader } from 'mysql2/promise'
 import { query, queryOne, withTransaction } from '../../db'
 import { BizError } from '../../utils/bizError'
 import { writeAudit } from './auditService'
@@ -31,15 +31,57 @@ interface FamilyQueryRow {
     order_count: number
 }
 
+/** 管理端家庭列表项 */
+interface AdminFamilyItem {
+    id: number
+    familyCode: string
+    familyName: string
+    ownerId: number
+    ownerNickname: string
+    ownerPhone: string
+    status: number
+    memberCount: number
+    dishCount: number
+    orderCount: number
+    createdAt: string | null
+}
+
+/** 管理端家庭详情：基本信息 + 成员 + 统计 */
+interface AdminFamilyDetail {
+    id: number
+    familyCode: string
+    familyName: string
+    description: string
+    ownerId: number
+    status: number
+    createdAt: string | null
+    updatedAt: string | null
+    members: Array<{
+        userId: number
+        nickname: string
+        phone: string
+        role: string
+        points: number
+        adminRemark: string
+        joinedAt: string | null
+    }>
+    stats: {
+        dishCount: number
+        orderCount: number
+        taskCount: number
+        rewardCount: number
+    }
+}
+
 /** 家庭列表与搜索 */
 export async function listFamilies(opts: ListOptions): Promise<{
-    list: any[]
+    list: AdminFamilyItem[]
     total: number
     page: number
     pageSize: number
 }> {
     const conditions: string[] = []
-    const params: any[] = []
+    const params: unknown[] = []
 
     if (opts.status === '0' || opts.status === '1') {
         conditions.push('f.status = ?')
@@ -100,7 +142,7 @@ export async function listFamilies(opts: ListOptions): Promise<{
 }
 
 /** 家庭详情 */
-export async function getFamilyDetail(familyId: number): Promise<any> {
+export async function getFamilyDetail(familyId: number): Promise<AdminFamilyDetail> {
     const family = await queryOne<{
         id: number
         family_code: string
@@ -181,18 +223,19 @@ async function countOf(table: string, familyId: number): Promise<number> {
 export async function updateFamily(
     admin: AdminIdentity,
     familyId: number,
-    body: any,
+    body: unknown,
     ip: string
 ): Promise<void> {
-    const hasName = body?.familyName !== undefined
-    const hasDesc = body?.description !== undefined
+    const source = (body ?? {}) as Record<string, unknown>
+    const hasName = source.familyName !== undefined
+    const hasDesc = source.description !== undefined
     if (!hasName && !hasDesc) {
         throw new BizError('没有可更新的内容')
     }
 
     let familyName: string | undefined
     if (hasName) {
-        familyName = String(body.familyName ?? '').trim()
+        familyName = String(source.familyName ?? '').trim()
         if (familyName.length < 1 || familyName.length > 64) {
             throw new BizError('家庭名称需为 1-64 个字符')
         }
@@ -200,7 +243,7 @@ export async function updateFamily(
 
     let description: string | undefined
     if (hasDesc) {
-        description = String(body.description ?? '')
+        description = String(source.description ?? '')
         if (description.length > 255) {
             throw new BizError('描述不能超过 255 个字符')
         }
@@ -212,10 +255,10 @@ export async function updateFamily(
     )
     if (!family) throw new BizError('家庭不存在')
 
-    const before: Record<string, any> = {}
-    const after: Record<string, any> = {}
+    const before: Record<string, unknown> = {}
+    const after: Record<string, unknown> = {}
     const sets: string[] = []
-    const params: any[] = []
+    const params: unknown[] = []
 
     if (familyName !== undefined && familyName !== family.family_name) {
         before.familyName = family.family_name
@@ -282,7 +325,7 @@ export async function getCloseImpact(familyId: number): Promise<{
     return { memberCount, openOrderCount, openTaskCount, pendingRewardOrderCount }
 }
 
-async function queryCount(sql: string, params: any[]): Promise<number> {
+async function queryCount(sql: string, params: unknown[]): Promise<number> {
     const row = await queryOne<{ total: number }>(sql, params)
     return toNumber(row?.total)
 }
@@ -337,5 +380,5 @@ async function conditionalUpdate(
         `UPDATE family SET status = ?, updated_at = NOW() WHERE id = ? AND status = ?`,
         [targetStatus, familyId, fromStatus]
     )
-    return (result as any).affectedRows as number
+    return (result as ResultSetHeader).affectedRows as number
 }

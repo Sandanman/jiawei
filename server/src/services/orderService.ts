@@ -4,7 +4,7 @@
  * - 创建：家庭成员均可下单
  * - 状态流转：管理员可确认/完成/取消；下单者可取消自己的待确认订单
  */
-import type { PoolConnection } from 'mysql2/promise'
+import type { PoolConnection, ResultSetHeader } from 'mysql2/promise'
 import { pool, query, queryOne, update } from '../db'
 import type { OrderRow, OrderItemRow, OrderStatus } from '../types/db'
 import type { Order, OrderItem } from '../types/api'
@@ -62,7 +62,7 @@ export async function listOrders(
     await requireMember(userId, familyId)
 
     const conditions = ['o.family_id = ?']
-    const params: any[] = [familyId]
+    const params: unknown[] = [familyId]
 
     if (options?.status) {
         conditions.push('o.status = ?')
@@ -193,7 +193,7 @@ export async function createOrder(
                 `UPDATE dish SET stock = stock - ? WHERE id = ? AND stock >= ?`,
                 [it.quantity, it.dishId, it.quantity]
             )
-            if ((r as any).affectedRows === 0) {
+            if ((r as ResultSetHeader).affectedRows === 0) {
                 throw new Error(`菜品「${it.name}」库存不足`)
             }
         }
@@ -204,7 +204,7 @@ export async function createOrder(
              VALUES (?, ?, ?, ?, ?, 'pending', ?)`,
             [orderNo, familyId, userId, totalAmount.toFixed(2), totalPoints, data.remark || '']
         )
-        const orderId = (orderRes as any).insertId
+        const orderId = (orderRes as ResultSetHeader).insertId
 
         // 创建订单明细
         for (const it of itemRows) {
@@ -221,7 +221,7 @@ export async function createOrder(
                 `SELECT points FROM family_member WHERE family_id = ? AND user_id = ? FOR UPDATE`,
                 [familyId, userId]
             )
-            const currentPoints = Number((uRow as any[])[0]?.points) || 0
+            const currentPoints = Number((uRow as { points: number }[])[0]?.points) || 0
             if (currentPoints < totalPoints) {
                 throw new Error(`积分不足，需要 ${totalPoints}，当前余额 ${currentPoints}`)
             }
@@ -230,7 +230,7 @@ export async function createOrder(
                 `UPDATE family_member SET points = ? WHERE family_id = ? AND user_id = ?`,
                 [nextBalance, familyId, userId]
             )
-            if ((uRes as any).affectedRows === 0) throw new Error('积分扣减失败')
+            if ((uRes as ResultSetHeader).affectedRows === 0) throw new Error('积分扣减失败')
 
             await recordPointsInternal(conn, {
                 userId,
@@ -318,7 +318,7 @@ export async function completeOrder(userId: number, familyId: number, orderId: n
             `UPDATE \`order\` SET status = 'completed' WHERE id = ? AND family_id = ? AND status = 'confirmed'`,
             [orderId, familyId]
         )
-        if ((updRes as any).affectedRows === 0) {
+        if ((updRes as ResultSetHeader).affectedRows === 0) {
             throw new Error('订单状态变更失败，可能已被其他操作修改')
         }
 
@@ -328,13 +328,13 @@ export async function completeOrder(userId: number, familyId: number, orderId: n
                 `SELECT points FROM family_member WHERE family_id = ? AND user_id = ? FOR UPDATE`,
                 [familyId, order.user_id]
             )
-            const currentPoints = Number((uRow as any[])[0]?.points) || 0
+            const currentPoints = Number((uRow as { points: number }[])[0]?.points) || 0
             const nextBalance = currentPoints + reward
             const [uRes] = await conn.query(
                 `UPDATE family_member SET points = ? WHERE family_id = ? AND user_id = ?`,
                 [nextBalance, familyId, order.user_id]
             )
-            if ((uRes as any).affectedRows === 0) throw new Error('用户积分更新失败')
+            if ((uRes as ResultSetHeader).affectedRows === 0) throw new Error('用户积分更新失败')
 
             await recordPointsInternal(conn, {
                 userId: order.user_id,
@@ -387,7 +387,7 @@ export async function cancelOrderCore(
         `UPDATE \`order\` SET status = 'cancelled' WHERE id = ? AND family_id = ? AND status IN ('pending','confirmed')`,
         [order.id, order.family_id]
     )
-    if ((updRes as any).affectedRows === 0) {
+    if ((updRes as ResultSetHeader).affectedRows === 0) {
         throw new Error(statusChangedMessage)
     }
 
@@ -407,7 +407,7 @@ export async function cancelOrderCore(
             `SELECT points FROM family_member WHERE family_id = ? AND user_id = ? FOR UPDATE`,
             [order.family_id, order.user_id]
         )
-        const memberRow = (uRow as any[])[0]
+        const memberRow = (uRow as { points: number }[])[0]
         if (!memberRow && opts.requireMemberForRefund) {
             throw new Error('下单用户已不在该家庭，无法退还积分')
         }

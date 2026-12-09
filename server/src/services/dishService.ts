@@ -37,7 +37,7 @@ export async function listDishes(
     await requireMember(userId, familyId)
 
     const conditions = ['family_id = ?']
-    const params: any[] = [familyId]
+    const params: unknown[] = [familyId]
 
     if (options?.category) {
         conditions.push('category = ?')
@@ -126,7 +126,7 @@ export async function updateDish(
     await requireAdmin(userId, familyId)
 
     const sets: string[] = []
-    const params: any[] = []
+    const params: unknown[] = []
 
     if (data.name !== undefined) { sets.push('name = ?'); params.push(data.name) }
     if (data.description !== undefined) { sets.push('description = ?'); params.push(data.description) }

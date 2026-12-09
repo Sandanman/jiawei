@@ -8,6 +8,7 @@ import { hashPassword } from '../../utils/password'
 import { writeAudit } from './auditService'
 import { escapeLike, maskPhone, toNumber } from '../../controllers/admin/_common'
 import { formatDateTime } from '../../utils/format'
+import type { ResultSetHeader } from 'mysql2/promise'
 import type { AdminIdentity } from '../../types/admin'
 
 interface ListOptions {
@@ -31,15 +32,46 @@ interface UserQueryRow {
     created_at: string | Date
 }
 
+/** 用户列表项 */
+interface AdminUserListItem {
+    id: number
+    nickname: string
+    avatarUrl: string
+    phone: string
+    status: number
+    regionName: string
+    familyCount: number
+    createdAt: string | null
+}
+
+/** 用户详情：基本信息 + 账号 + 所属家庭 */
+interface AdminUserDetail extends Omit<AdminUserListItem, 'familyCount'> {
+    regionCode: string
+    regionSource: string
+    account: {
+        username: string
+        loginType: string
+        status: number
+        lastLoginAt: string | null
+    } | null
+    families: Array<{
+        familyId: number
+        familyName: string
+        familyStatus: number
+        role: string
+        points: number
+    }>
+}
+
 /** 用户列表与搜索 */
 export async function listUsers(opts: ListOptions): Promise<{
-    list: any[]
+    list: AdminUserListItem[]
     total: number
     page: number
     pageSize: number
 }> {
     const conditions: string[] = []
-    const params: any[] = []
+    const params: unknown[] = []
 
     const keyword = (opts.keyword || '').trim()
     if (keyword) {
@@ -101,7 +133,7 @@ export async function listUsers(opts: ListOptions): Promise<{
 }
 
 /** 用户详情 */
-export async function getUserDetail(userId: number): Promise<any> {
+export async function getUserDetail(userId: number): Promise<AdminUserDetail> {
     const user = await queryOne<{
         id: number
         nickname: string
@@ -199,7 +231,7 @@ export async function setUserStatus(
             `UPDATE user SET status = ?, updated_at = NOW() WHERE id = ? AND status = ?`,
             [targetStatus, userId, fromStatus]
         )
-        if ((result as any).affectedRows === 0) throw new BizError(conflictMessage)
+        if ((result as ResultSetHeader).affectedRows === 0) throw new BizError(conflictMessage)
 
         await writeAudit(conn, {
             adminId: admin.id,

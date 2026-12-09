@@ -23,7 +23,7 @@ function formatDate(date: Date): string {
 }
 
 /** 数字归一化，非法值返回 fallback */
-export function toNumber(value: any, fallback = 0): number {
+export function toNumber(value: unknown, fallback = 0): number {
     const num = Number(value)
     return Number.isFinite(num) ? num : fallback
 }

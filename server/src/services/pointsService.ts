@@ -6,6 +6,7 @@
  *
  * 数据库约束：points_balance 不可为负（INT UNSIGNED）
  */
+import type { PoolConnection, ResultSetHeader } from 'mysql2/promise'
 import { pool, query, queryOne } from '../db'
 import type { PointsRecordRow, PointsRecordType, PointsReferenceType, FamilyMemberRow } from '../types/db'
 import type { PointsRecord, PointsSummary } from '../types/api'
@@ -41,7 +42,7 @@ export async function listPointsRecords(
     await requireMember(userId, familyId)
 
     const conditions = ['p.family_id = ?']
-    const params: any[] = [familyId]
+    const params: unknown[] = [familyId]
 
     if (options?.mine) {
         conditions.push('p.user_id = ?')
@@ -165,7 +166,7 @@ export async function adjustPoints(
             `UPDATE family_member SET points = ? WHERE family_id = ? AND user_id = ?`,
             [nextBalance, familyId, data.userId]
         )
-        if ((uRes as any).affectedRows === 0) throw new Error('用户积分更新失败')
+        if ((uRes as ResultSetHeader).affectedRows === 0) throw new Error('用户积分更新失败')
 
         // 写入流水
         const [rRes] = await conn.query(
@@ -173,7 +174,7 @@ export async function adjustPoints(
              VALUES (?, ?, ?, ?, ?, '', 0, ?)`,
             [data.userId, familyId, change, nextBalance, data.type, data.description || '']
         )
-        const recordId = (rRes as any).insertId
+        const recordId = (rRes as ResultSetHeader).insertId
 
         await conn.commit()
         return { recordId, balance: nextBalance }
@@ -191,7 +192,7 @@ export async function adjustPoints(
  * - 需要在外部事务内调用
  */
 export async function recordPointsInternal(
-    conn: any,
+    conn: PoolConnection,
     params: {
         userId: number
         familyId: number
@@ -217,5 +218,5 @@ export async function recordPointsInternal(
             params.description || ''
         ]
     )
-    return (r as any).insertId
+    return (r as ResultSetHeader).insertId
 }

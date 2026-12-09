@@ -2,18 +2,18 @@
  * 审计日志写入
  * 只增不改；必须在业务事务连接内写入，保证业务变更与审计同生共死
  */
-import type { PoolConnection } from 'mysql2/promise'
+import type { PoolConnection, ResultSetHeader } from 'mysql2/promise'
 import type { WriteAuditEntry } from '../../types/admin'
 
 const SENSITIVE_KEYS = ['password', 'passwordhash', 'password_hash', 'token', 'authorization']
 
 /** 递归剔除敏感键（大小写不敏感） */
-function sanitize(value: any): any {
+function sanitize(value: unknown): unknown {
     if (value === null || value === undefined) return null
     if (Array.isArray(value)) return value.map(sanitize)
     if (typeof value !== 'object') return value
 
-    const result: Record<string, any> = {}
+    const result: Record<string, unknown> = {}
     for (const [key, val] of Object.entries(value)) {
         if (SENSITIVE_KEYS.includes(key.toLowerCase())) continue
         result[key] = sanitize(val)
@@ -22,7 +22,7 @@ function sanitize(value: any): any {
 }
 
 /** JSON 序列化：无内容时存 NULL */
-function toJson(value: any): string | null {
+function toJson(value: unknown): string | null {
     if (value === null || value === undefined) return null
     return JSON.stringify(sanitize(value))
 }
@@ -48,5 +48,5 @@ export async function writeAudit(conn: PoolConnection, entry: WriteAuditEntry): 
             entry.ip || ''
         ]
     )
-    return (result as any).insertId
+    return (result as ResultSetHeader).insertId
 }

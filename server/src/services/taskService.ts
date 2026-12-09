@@ -7,6 +7,7 @@
  *
  * 数据表：task（主表） + task_assignee（指派关系，1:N）
  */
+import type { ResultSetHeader } from 'mysql2/promise'
 import { pool, query, queryOne, update } from '../db'
 import type { TaskRow, TaskAssigneeRow, TaskStatus, TaskCategory } from '../types/db'
 import type { Task, TaskAssignee, CreateTaskPayload, UpdateTaskPayload, TakeTaskResult, CompleteTaskResult } from '../types/api'
@@ -88,7 +89,7 @@ export async function listTasks(
     await requireMember(userId, familyId)
 
     const conditions = ['t.family_id = ?']
-    const params: any[] = [familyId]
+    const params: unknown[] = [familyId]
 
     if (options?.status) {
         conditions.push('t.status = ?')
@@ -178,7 +179,7 @@ export async function createTask(
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [familyId, creatorId, data.title.trim(), data.description || '', category, categoryName, points, data.deadline, status]
         )
-        const taskId = (tRes as any).insertId
+        const taskId = (tRes as ResultSetHeader).insertId
 
         for (const uid of assigneeIds) {
             await conn.query(
@@ -218,7 +219,7 @@ export async function updateTask(
     if (!task) throw new Error('任务不存在')
 
     const fields: string[] = []
-    const params: any[] = []
+    const params: unknown[] = []
 
     if (data.title !== undefined) {
         if (!data.title.trim()) throw new Error('任务标题不能为空')
@@ -277,7 +278,7 @@ export async function updateTask(
                     `SELECT user_id FROM family_member WHERE family_id = ? AND user_id IN (${placeholders})`,
                     [familyId, ...assigneeIds]
                 )
-                if ((chkRows as any[]).length !== assigneeIds.length) {
+                if ((chkRows as unknown[]).length !== assigneeIds.length) {
                     throw new Error('部分指派对象不属于该家庭')
                 }
             }
@@ -326,7 +327,7 @@ export async function deleteTask(
             `DELETE FROM task WHERE id = ? AND family_id = ?`,
             [taskId, familyId]
         )
-        if ((r as any).affectedRows === 0) {
+        if ((r as ResultSetHeader).affectedRows === 0) {
             throw new Error('任务不存在')
         }
         await conn.query(`DELETE FROM task_assignee WHERE task_id = ?`, [taskId])
@@ -469,21 +470,21 @@ export async function completeTask(
             `UPDATE task_assignee SET completed_at = NOW() WHERE id = ? AND completed_at IS NULL`,
             [assignee.id]
         )
-        if ((aRes as any).affectedRows === 0) throw new Error('任务已完成')
+        if ((aRes as ResultSetHeader).affectedRows === 0) throw new Error('任务已完成')
 
         // 更新任务状态为已完成
         const [tRes] = await conn.query(
             `UPDATE task SET status = 'completed' WHERE id = ? AND family_id = ? AND status = 'published'`,
             [taskId, familyId]
         )
-        if ((tRes as any).affectedRows === 0) throw new Error('任务状态变更失败')
+        if ((tRes as ResultSetHeader).affectedRows === 0) throw new Error('任务状态变更失败')
 
         // 更新该成员在该家庭的积分
         const [uRes] = await conn.query(
             `UPDATE family_member SET points = ? WHERE family_id = ? AND user_id = ?`,
             [nextBalance, familyId, userId]
         )
-        if ((uRes as any).affectedRows === 0) throw new Error('用户积分更新失败')
+        if ((uRes as ResultSetHeader).affectedRows === 0) throw new Error('用户积分更新失败')
 
         // 写入积分流水
         await recordPointsInternal(conn, {

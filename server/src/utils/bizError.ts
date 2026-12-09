@@ -4,9 +4,9 @@
  * 业务端（非 admin 路由）抛出的同类错误仍走全局 errorHandler（HTTP 500）
  */
 export class BizError extends Error {
-    data: any
+    data: unknown
 
-    constructor(message: string, data: any = null) {
+    constructor(message: string, data: unknown = null) {
         super(message)
         this.name = 'BizError'
         this.data = data

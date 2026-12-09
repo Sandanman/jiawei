@@ -3,6 +3,7 @@
  * 独立密钥（ADMIN_JWT_SECRET）+ aud='admin'，与业务端 token 互不通用
  */
 import jwt from 'jsonwebtoken'
+import type { SignOptions } from 'jsonwebtoken'
 import { config } from '../config'
 import type { AdminTokenPayload } from '../types/admin'
 
@@ -11,7 +12,7 @@ export function signAdminToken(payload: Pick<AdminTokenPayload, 'adminId' | 'use
     return jwt.sign(
         { ...payload, aud: 'admin' },
         config.adminJwt.secret,
-        { expiresIn: config.adminJwt.expiresIn as any }
+        { expiresIn: config.adminJwt.expiresIn as SignOptions['expiresIn'] }
     )
 }
 

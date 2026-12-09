@@ -27,8 +27,8 @@ export interface AdminAuditLogRow {
     target_id: string
     family_id: number | null
     reason: string
-    before_data: any
-    after_data: any
+    before_data: Record<string, unknown> | null
+    after_data: Record<string, unknown> | null
     ip: string
     created_at: string
 }
@@ -58,7 +58,7 @@ export interface WriteAuditEntry {
     targetId: string | number
     familyId?: number | null
     reason?: string
-    before?: any
-    after?: any
+    before?: Record<string, unknown> | null
+    after?: Record<string, unknown> | null
     ip?: string
 }

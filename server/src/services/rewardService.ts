@@ -6,7 +6,7 @@
  * - 兑换记录：家庭成员可按本人/全部查看
  * - 状态流转：待领取（pending）可由本人撤销并退积分（cancelled）；管理员可确认已领取（received）
  */
-import type { PoolConnection } from 'mysql2/promise'
+import type { PoolConnection, ResultSetHeader } from 'mysql2/promise'
 import { pool, query, queryOne, insert, update } from '../db'
 import type { RewardRow, RewardOrderRow, RewardCategory, RewardOrderStatus } from '../types/db'
 import type { Reward, RewardOrder, RedeemRewardResult } from '../types/api'
@@ -92,7 +92,7 @@ export async function listRewards(
     await requireMember(userId, familyId)
 
     const conditions = ['r.family_id = ?']
-    const params: any[] = [familyId]
+    const params: unknown[] = [familyId]
 
     if (options?.category) {
         conditions.push('r.category = ?')
@@ -209,7 +209,7 @@ export async function updateReward(
     await validateDishLink(familyId, category, dishId)
 
     const sets: string[] = []
-    const params: any[] = []
+    const params: unknown[] = []
 
     if (data.name !== undefined) { sets.push('name = ?'); params.push(String(data.name).trim()) }
     if (data.description !== undefined) { sets.push('description = ?'); params.push(data.description) }
@@ -303,7 +303,7 @@ export async function redeemReward(
             `SELECT points FROM family_member WHERE family_id = ? AND user_id = ? FOR UPDATE`,
             [familyId, userId]
         )
-        const currentPoints = Number((uRow as any[])[0]?.points) || 0
+        const currentPoints = Number((uRow as { points: number }[])[0]?.points) || 0
         if (currentPoints < reward.points) {
             throw new Error(`积分不足，需要 ${reward.points}，当前余额 ${currentPoints}`)
         }
@@ -315,7 +315,7 @@ export async function redeemReward(
                 `UPDATE reward SET stock = stock - 1 WHERE id = ? AND stock > 0`,
                 [data.rewardId]
             )
-            if ((sRes as any).affectedRows === 0) throw new Error('该奖励已售罄')
+            if ((sRes as ResultSetHeader).affectedRows === 0) throw new Error('该奖励已售罄')
         }
 
         // 扣减用户家庭积分
@@ -323,7 +323,7 @@ export async function redeemReward(
             `UPDATE family_member SET points = ? WHERE family_id = ? AND user_id = ?`,
             [nextBalance, familyId, userId]
         )
-        if ((uRes as any).affectedRows === 0) throw new Error('积分扣减失败')
+        if ((uRes as ResultSetHeader).affectedRows === 0) throw new Error('积分扣减失败')
 
         // 写入兑换记录
         const [oRes] = await conn.query(
@@ -340,7 +340,7 @@ export async function redeemReward(
                 data.remark || ''
             ]
         )
-        const orderId = (oRes as any).insertId
+        const orderId = (oRes as ResultSetHeader).insertId
 
         // 写入积分流水
         await recordPointsInternal(conn, {
@@ -377,7 +377,7 @@ export async function listRewardOrders(
     await requireMember(userId, familyId)
 
     const conditions = ['o.family_id = ?']
-    const params: any[] = [familyId]
+    const params: unknown[] = [familyId]
 
     if (options?.mine) {
         conditions.push('o.user_id = ?')
@@ -447,14 +447,14 @@ export async function cancelRewardOrderCore(
         `UPDATE reward_order SET status = 'cancelled' WHERE id = ? AND family_id = ? AND status = 'pending'`,
         [order.id, order.family_id]
     )
-    if ((sRes as any).affectedRows === 0) throw new Error(statusChangedMessage)
+    if ((sRes as ResultSetHeader).affectedRows === 0) throw new Error(statusChangedMessage)
 
     // 退还积分
     const [uRow] = await conn.query(
         `SELECT points FROM family_member WHERE family_id = ? AND user_id = ? FOR UPDATE`,
         [order.family_id, order.user_id]
     )
-    const memberRow = (uRow as any[])[0]
+    const memberRow = (uRow as { points: number }[])[0]
     if (!memberRow && opts.requireMemberForRefund) {
         throw new Error('兑换用户已不在该家庭，无法退还积分')
     }

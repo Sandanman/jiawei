@@ -36,7 +36,43 @@ interface OrderQueryRow {
     created_at: string | Date
 }
 
-function mapOrderRow(row: OrderQueryRow): any {
+/** 管理端订单列表项 */
+interface AdminOrderListItem {
+    id: number
+    orderNo: string
+    familyId: number
+    familyName: string
+    userId: number
+    nickname: string
+    totalAmount: number
+    totalPoints: number
+    status: string
+    remark: string
+    createdAt: string | null
+}
+
+/** 管理端订单详情：列表项 + 明细 + 关联积分流水 */
+interface AdminOrderDetail extends AdminOrderListItem {
+    items: Array<{
+        dishId: number
+        dishName: string
+        dishImageUrl: string
+        price: number
+        points: number
+        quantity: number
+        subtotal: number
+    }>
+    pointsRecords: Array<{
+        id: number
+        pointsChange: number
+        pointsBalance: number
+        type: string
+        description: string
+        createdAt: string | null
+    }>
+}
+
+function mapOrderRow(row: OrderQueryRow): AdminOrderListItem {
     return {
         id: row.id,
         orderNo: row.order_no,
@@ -56,13 +92,13 @@ const ORDER_STATUS = ['pending', 'confirmed', 'completed', 'cancelled']
 
 /** 订单列表与搜索（跨家庭） */
 export async function listOrders(opts: ListOptions): Promise<{
-    list: any[]
+    list: AdminOrderListItem[]
     total: number
     page: number
     pageSize: number
 }> {
     const conditions: string[] = []
-    const params: any[] = []
+    const params: unknown[] = []
 
     const familyId = Number(opts.familyId)
     if (Number.isFinite(familyId) && familyId > 0) {
@@ -125,7 +161,7 @@ export async function listOrders(opts: ListOptions): Promise<{
 }
 
 /** 订单详情（含明细与关联积分流水） */
-export async function getOrderDetail(orderId: number): Promise<any> {
+export async function getOrderDetail(orderId: number): Promise<AdminOrderDetail> {
     const row = await queryOne<OrderQueryRow>(
         `SELECT o.id, o.order_no, o.family_id, o.user_id, o.total_amount, o.total_points,
                 o.status, o.remark, o.created_at,

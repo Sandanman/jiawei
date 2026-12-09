@@ -21,7 +21,27 @@ interface ListOptions {
     offset: number
 }
 
-function parseJson(value: any): any {
+/** 审计日志列表项 */
+interface AdminAuditLogItem {
+    id: number
+    adminId: number
+    adminName: string
+    action: string
+    targetType: string
+    targetId: string
+    familyId: number | null
+    reason: string
+    ip: string
+    createdAt: string | null
+}
+
+/** 审计日志详情：列表项 + 变更前后值 */
+interface AdminAuditLogDetail extends AdminAuditLogItem {
+    beforeData: unknown
+    afterData: unknown
+}
+
+function parseJson(value: unknown): unknown {
     if (value === null || value === undefined) return null
     if (typeof value === 'string') {
         try {
@@ -33,7 +53,7 @@ function parseJson(value: any): any {
     return value
 }
 
-function mapLogRow(row: AdminAuditLogRow): any {
+function mapLogRow(row: AdminAuditLogRow): AdminAuditLogItem {
     return {
         id: row.id,
         adminId: row.admin_id,
@@ -50,13 +70,13 @@ function mapLogRow(row: AdminAuditLogRow): any {
 
 /** 审计日志列表与筛选 */
 export async function listAuditLogs(opts: ListOptions): Promise<{
-    list: any[]
+    list: AdminAuditLogItem[]
     total: number
     page: number
     pageSize: number
 }> {
     const conditions: string[] = []
-    const params: any[] = []
+    const params: unknown[] = []
 
     const adminId = Number(opts.adminId)
     if (Number.isFinite(adminId) && adminId > 0) {
@@ -122,7 +142,7 @@ export async function listAuditLogs(opts: ListOptions): Promise<{
 }
 
 /** 审计日志详情（含变更前后值） */
-export async function getAuditLogDetail(logId: number): Promise<any> {
+export async function getAuditLogDetail(logId: number): Promise<AdminAuditLogDetail> {
     const row = await queryOne<AdminAuditLogRow>(
         `SELECT * FROM admin_audit_log WHERE id = ?`,
         [logId]

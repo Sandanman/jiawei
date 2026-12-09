@@ -36,7 +36,25 @@ interface DishQueryRow {
     updated_at: string | Date
 }
 
-function mapDishRow(row: DishQueryRow): any {
+/** 管理端菜品列表项 */
+interface AdminDishItem {
+    id: number
+    familyId: number
+    familyName: string
+    name: string
+    description: string
+    price: number
+    points: number
+    category: string
+    imageUrl: string
+    stock: number
+    isPublished: number
+    sortOrder: number
+    createdAt: string | null
+    updatedAt: string | null
+}
+
+function mapDishRow(row: DishQueryRow): AdminDishItem {
     return {
         id: row.id,
         familyId: row.family_id,
@@ -57,13 +75,13 @@ function mapDishRow(row: DishQueryRow): any {
 
 /** 菜品列表与搜索（跨家庭） */
 export async function listDishes(opts: ListOptions): Promise<{
-    list: any[]
+    list: AdminDishItem[]
     total: number
     page: number
     pageSize: number
 }> {
     const conditions: string[] = []
-    const params: any[] = []
+    const params: unknown[] = []
 
     const familyId = Number(opts.familyId)
     if (Number.isFinite(familyId) && familyId > 0) {
@@ -117,7 +135,7 @@ export async function listDishes(opts: ListOptions): Promise<{
 }
 
 /** 菜品详情 */
-export async function getDishDetail(dishId: number): Promise<any> {
+export async function getDishDetail(dishId: number): Promise<AdminDishItem> {
     const row = await queryOne<DishQueryRow>(
         `SELECT d.*, f.family_name
          FROM dish d
@@ -131,7 +149,7 @@ export async function getDishDetail(dishId: number): Promise<any> {
 
 interface FieldDefinition {
     column: string
-    validate: (value: any) => any
+    validate: (value: unknown) => unknown
 }
 
 const DISH_FIELDS: Record<string, FieldDefinition> = {
@@ -210,20 +228,21 @@ const DISH_DETAIL_COLUMNS = [
 export async function updateDish(
     admin: AdminIdentity,
     dishId: number,
-    body: any,
+    body: unknown,
     ip: string
 ): Promise<void> {
-    const dish = await queryOne<Record<string, any>>(`SELECT * FROM dish WHERE id = ?`, [dishId])
+    const dish = await queryOne<Record<string, unknown>>(`SELECT * FROM dish WHERE id = ?`, [dishId])
     if (!dish) throw new BizError('菜品不存在')
 
-    const before: Record<string, any> = {}
-    const after: Record<string, any> = {}
+    const source = (body ?? {}) as Record<string, unknown>
+    const before: Record<string, unknown> = {}
+    const after: Record<string, unknown> = {}
     const sets: string[] = []
-    const params: any[] = []
+    const params: unknown[] = []
 
     for (const [key, definition] of Object.entries(DISH_FIELDS)) {
-        if (body?.[key] === undefined) continue
-        const nextValue = definition.validate(body[key])
+        if (source[key] === undefined) continue
+        const nextValue = definition.validate(source[key])
         const prevValue = dish[definition.column]
         const comparablePrev = typeof nextValue === 'number' ? Number(prevValue) : (prevValue ?? '')
         if (comparablePrev === nextValue) continue
@@ -249,7 +268,7 @@ export async function updateDish(
             action: 'dish.update',
             targetType: 'dish',
             targetId: dishId,
-            familyId: dish.family_id,
+            familyId: dish.family_id as number | null,
             ip,
             before,
             after
@@ -298,7 +317,7 @@ export async function deleteDish(
     reason: string,
     ip: string
 ): Promise<void> {
-    const dish = await queryOne<Record<string, any>>(`SELECT * FROM dish WHERE id = ?`, [dishId])
+    const dish = await queryOne<Record<string, unknown>>(`SELECT * FROM dish WHERE id = ?`, [dishId])
     if (!dish) throw new BizError('菜品不存在')
 
     const [rewardRow, orderRow] = await Promise.all([
@@ -320,7 +339,7 @@ export async function deleteDish(
     }
 
     // 记录完整字段，便于人工还原
-    const beforeData: Record<string, any> = {}
+    const beforeData: Record<string, unknown> = {}
     for (const column of DISH_DETAIL_COLUMNS) {
         beforeData[column] = dish[column]
     }
@@ -335,7 +354,7 @@ export async function deleteDish(
             action: 'dish.delete',
             targetType: 'dish',
             targetId: dishId,
-            familyId: dish.family_id,
+            familyId: dish.family_id as number | null,
             reason,
             ip,
             before: beforeData,

@@ -16,7 +16,7 @@ export const listOrdersHandler = asyncHandler(async (req: AuthedRequest, res: Re
     if (!familyId) return res.fail('familyId 不能为空')
 
     const status = req.query.status as OrderStatus | undefined
-    if (status && !VALID_STATUS.includes(status as any)) {
+    if (status && !VALID_STATUS.includes(status as (typeof VALID_STATUS)[number])) {
         return res.fail('status 参数无效')
     }
 
@@ -51,9 +51,10 @@ export const createOrderHandler = asyncHandler(async (req: AuthedRequest, res: R
     if (!familyId) return res.fail('familyId 不能为空')
     if (!Array.isArray(items) || items.length === 0) return res.fail('订单项不能为空')
 
+    const rawItems = items as Array<Record<string, unknown>>
     try {
         const result = await orderService.createOrder(req.userId, Number(familyId), {
-            items: items.map((it: any) => ({
+            items: rawItems.map(it => ({
                 dishId: Number(it.dishId),
                 quantity: Number(it.quantity)
             })),

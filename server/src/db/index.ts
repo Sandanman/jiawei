@@ -1,5 +1,5 @@
 import mysql from 'mysql2/promise'
-import type { PoolConnection } from 'mysql2/promise'
+import type { PoolConnection, ResultSetHeader } from 'mysql2/promise'
 import { config } from '../config'
 
 export const pool = mysql.createPool(config.dbPool)
@@ -8,7 +8,7 @@ export const pool = mysql.createPool(config.dbPool)
  * 执行 SQL 查询，返回带类型的行
  * 用法：const rows = await query<UserRow[]>('SELECT * FROM users WHERE id = ?', [id])
  */
-export async function query<T = any>(sql: string, params: any[] = []): Promise<T> {
+export async function query<T = unknown>(sql: string, params: unknown[] = []): Promise<T> {
     const [rows] = await pool.query(sql, params)
     return rows as T
 }
@@ -16,7 +16,7 @@ export async function query<T = any>(sql: string, params: any[] = []): Promise<T
 /**
  * 执行单行查询，返回第一行或 null
  */
-export async function queryOne<T = any>(sql: string, params: any[] = []): Promise<T | null> {
+export async function queryOne<T = unknown>(sql: string, params: unknown[] = []): Promise<T | null> {
     const rows = await query<T[]>(sql, params)
     return (rows && rows.length > 0) ? rows[0] : null
 }
@@ -24,17 +24,17 @@ export async function queryOne<T = any>(sql: string, params: any[] = []): Promis
 /**
  * 插入数据，返回插入 ID
  */
-export async function insert(sql: string, params: any[] = []): Promise<number> {
+export async function insert(sql: string, params: unknown[] = []): Promise<number> {
     const [result] = await pool.query(sql, params)
-    return (result as any).insertId
+    return (result as ResultSetHeader).insertId
 }
 
 /**
  * 更新/删除，返回影响行数
  */
-export async function update(sql: string, params: any[] = []): Promise<number> {
+export async function update(sql: string, params: unknown[] = []): Promise<number> {
     const [result] = await pool.query(sql, params)
-    return (result as any).affectedRows
+    return (result as ResultSetHeader).affectedRows
 }
 
 /**

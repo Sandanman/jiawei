@@ -1,3 +1,4 @@
+import type { ResultSetHeader } from 'mysql2/promise'
 import { pool, queryOne, query } from '../db'
 import type { UserRow, FamilyMemberRow, FamilyRow, AccountRow } from '../types/db'
 import type { LoginResult, FamilyBrief, RegisterPayload, RegisterResult } from '../types/api'
@@ -123,7 +124,7 @@ export async function createUser(data: {
          VALUES (?, ?, ?, ?, 0, 1)`,
         [data.nickname, data.avatarUrl || '', data.phone || '', inviteCode]
     )
-    return (result[0] as any).insertId
+    return (result[0] as ResultSetHeader).insertId
 }
 
 // ===== 注册 / 重置密码 =====
@@ -189,7 +190,7 @@ export async function register(payload: RegisterPayload): Promise<RegisterResult
              VALUES (?, ?, ?, ?, ?, 0, 1)`,
             ['', finalNickname, type === 'phone' ? username : '', inviteCode]
         )
-        const userId = (userResult as any).insertId
+        const userId = (userResult as ResultSetHeader).insertId
 
         // 创建 account
         const passwordHash = hashPassword(password)

@@ -6,17 +6,17 @@ import { Response, Request, NextFunction } from 'express'
  */
 declare module 'express-serve-static-core' {
     interface Response {
-        success(data?: any, message?: string): void
-        fail(message: string, code?: number, data?: any): void
+        success(data?: unknown, message?: string): void
+        fail(message: string, code?: number, data?: unknown): void
     }
 }
 
 export function responseEnhance(_req: Request, res: Response, next: NextFunction): void {
-    res.success = function (data?: any, message = 'success'): void {
+    res.success = function (data?: unknown, message = 'success'): void {
         res.json({ code: 0, message, data })
     }
 
-    res.fail = function (message: string, code = -1, data: any = null): void {
+    res.fail = function (message: string, code = -1, data: unknown = null): void {
         res.json({ code, message, data })
     }
 

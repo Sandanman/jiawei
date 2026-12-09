@@ -1,3 +1,4 @@
+import type { ResultSetHeader } from 'mysql2/promise'
 import { pool, query, queryOne, update } from '../db'
 import type { FamilyRow, FamilyMemberRow, FamilyInvitationRow, FamilyRole } from '../types/db'
 import type { FamilyBrief } from '../types/api'
@@ -85,7 +86,7 @@ export async function createFamily(
              VALUES (?, ?, ?, ?, 1)`,
             [familyCode, data.familyName, data.description || '', userId]
         )
-        const familyId = (famResult as any).insertId
+        const familyId = (famResult as ResultSetHeader).insertId
 
         await conn.query(
             `INSERT INTO family_member (family_id, user_id, role, admin_remark, is_owner)
@@ -120,7 +121,7 @@ export async function updateFamily(
     }
 
     const sets: string[] = []
-    const params: any[] = []
+    const params: unknown[] = []
 
     if (data.familyName !== undefined) {
         sets.push('family_name = ?')
@@ -192,7 +193,7 @@ export async function updateMemberRole(
     }
 
     const sets: string[] = []
-    const params: any[] = []
+    const params: unknown[] = []
 
     if (data.role !== undefined) {
         sets.push('role = ?')

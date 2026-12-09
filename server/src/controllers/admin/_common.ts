@@ -11,9 +11,10 @@ export interface PageParams {
 }
 
 /** 解析分页参数：page 默认 1，pageSize 默认 20、上限 100 */
-export function parsePage(query: any, defaultSize = 20, maxSize = 100): PageParams {
-    const rawPage = Number(query?.page)
-    const rawSize = Number(query?.pageSize)
+export function parsePage(query: unknown, defaultSize = 20, maxSize = 100): PageParams {
+    const source = (query ?? {}) as Record<string, unknown>
+    const rawPage = Number(source.page)
+    const rawSize = Number(source.pageSize)
 
     const page = Number.isFinite(rawPage) && rawPage > 0 ? Math.floor(rawPage) : 1
     let pageSize = Number.isFinite(rawSize) && rawSize > 0 ? Math.floor(rawSize) : defaultSize
@@ -23,8 +24,9 @@ export function parsePage(query: any, defaultSize = 20, maxSize = 100): PagePara
 }
 
 /** 校验操作原因：去除首尾空格后 4-200 字，否则抛业务错误 */
-export function requireReason(body: any): string {
-    const reason = typeof body?.reason === 'string' ? body.reason.trim() : ''
+export function requireReason(body: unknown): string {
+    const source = (body ?? {}) as Record<string, unknown>
+    const reason = typeof source.reason === 'string' ? source.reason.trim() : ''
     if (reason.length < 4 || reason.length > 200) {
         throw new BizError('请填写操作原因')
     }

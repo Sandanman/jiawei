@@ -40,7 +40,26 @@ interface RewardOrderQueryRow {
     created_at: string | Date
 }
 
-function mapRewardOrderRow(row: RewardOrderQueryRow): any {
+/** 管理端兑换记录项 */
+interface AdminRewardOrderItem {
+    id: number
+    rewardId: number
+    rewardName: string
+    rewardImage: string
+    rewardPoints: number
+    category: string
+    familyId: number
+    familyName: string
+    userId: number
+    nickname: string
+    remark: string
+    status: string
+    receivedAt: string | null
+    receivedBy: number | null
+    createdAt: string | null
+}
+
+function mapRewardOrderRow(row: RewardOrderQueryRow): AdminRewardOrderItem {
     return {
         id: row.id,
         rewardId: row.reward_id,
@@ -65,13 +84,13 @@ const REWARD_CATEGORIES = ['physical', 'gift', 'play', 'dish']
 
 /** 兑换记录列表与搜索（跨家庭） */
 export async function listRewardOrders(opts: ListOptions): Promise<{
-    list: any[]
+    list: AdminRewardOrderItem[]
     total: number
     page: number
     pageSize: number
 }> {
     const conditions: string[] = []
-    const params: any[] = []
+    const params: unknown[] = []
 
     const familyId = Number(opts.familyId)
     if (Number.isFinite(familyId) && familyId > 0) {
@@ -131,7 +150,7 @@ export async function listRewardOrders(opts: ListOptions): Promise<{
 }
 
 /** 兑换记录详情 */
-export async function getRewardOrderDetail(orderId: number): Promise<any> {
+export async function getRewardOrderDetail(orderId: number): Promise<AdminRewardOrderItem> {
     const row = await queryOne<RewardOrderQueryRow>(
         `SELECT o.*, f.family_name, u.nickname
          FROM reward_order o
