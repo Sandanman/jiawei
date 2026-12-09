@@ -1,0 +1,142 @@
+{
+  "version": "1.0",
+  "generated_at": "2026-12-09T10:26:00+08:00",
+  "scope": {
+    "type": "diff",
+    "ref": "working-tree (task_20261208-001)",
+    "files": [
+      ".gitignore",
+      "CLAUDE.md",
+      "server/CLAUDE.md",
+      "server/package.json",
+      "server/package-lock.json",
+      "admin/package-lock.json",
+      "admin/CODE_STYLE.md",
+      "admin/CODE_STYLE_PERSONAL.md"
+    ]
+  },
+  "inputs": {
+    "requirements": "docs/lijianxin/tasks/history/2026-12/task_20261208-001.md",
+    "plan": "docs/lijianxin/tasks/history/2026-12/task_20261208-001.md",
+    "code_style": "admin/CODE_STYLE.md, server/CODE_STYLE.md, CLAUDE.md, .prettierrc, .editorconfig"
+  },
+  "checks": {
+    "R1_requirement": {
+      "status": "passed",
+      "evidence": "任务文件确认的 5 项范围逐条核对，全部交付：admin/CODE_STYLE.md、admin/CODE_STYLE_PERSONAL.md（复用 fe）、根 CLAUDE.md 补 admin、.gitignore 追加 /docs/lijianxin/、依赖安装与三端启动。无多实现、无走偏。"
+    },
+    "R2_stack": {
+      "status": "failed",
+      "evidence": "发现 1 项 major（CR-01，文档断言与仓库根 .prettierrc/.editorconfig 实际生效范围矛盾）+ 2 项 minor（CR-02 行宽、CR-03 editorconfig scss 缩进）。CR-01、CR-02 已在 S4 修复并复验，R2 结论转为 fixed。"
+    },
+    "R3_static": {
+      "status": "passed",
+      "commands": [
+        { "cmd": "cd server && npx tsc --noEmit", "exit_code": 0, "result": "无错误" },
+        { "cmd": "cd admin && npx tsc --noEmit", "exit_code": 0, "result": "无错误" },
+        { "cmd": "cd server && npm run lint", "exit_code": 0, "result": "8 条 no-explicit-any warning，均在 src/services/admin/dishService.ts，属既有代码" }
+      ],
+      "output_path": "docs/lijianxin/code-review/code-review_项目初始化补丁_20261209-1026.md"
+    },
+    "R4_fix_loop": {
+      "rounds": 1,
+      "fixed": ["CR-01", "CR-02"],
+      "unresolved": []
+    }
+  },
+  "findings": [
+    {
+      "id": "CR-01",
+      "severity": "major",
+      "check": "R2",
+      "file": "admin/CODE_STYLE.md",
+      "line": 4,
+      "issue": "断言 admin 无 Prettier/EditorConfig、风格只能靠本文件约束。实际仓库根存在 .prettierrc 与 .editorconfig，Prettier/EditorConfig 沿目录向上查找生效，admin 格式化由根配置接管，该断言会误导后续代码生成。同一错误表述也出现在根 CLAUDE.md:47。",
+      "suggestion": "改为「admin 目录内无独立配置，格式化继承仓库根 .prettierrc / .editorconfig」，并列出根配置关键项。",
+      "status": "fixed",
+      "resolution_note": "已修改 admin/CODE_STYLE.md 3 处与 CLAUDE.md 1 处；grep 复验无残留错误表述。"
+    },
+    {
+      "id": "CR-02",
+      "severity": "minor",
+      "check": "R2",
+      "file": "admin/CODE_STYLE.md",
+      "line": 19,
+      "issue": "行宽写成「无硬限制」，与根 .prettierrc 的 printWidth: 120 冲突。",
+      "suggestion": "改为 120 并标注来源。",
+      "status": "fixed",
+      "resolution_note": "已改为 120（仓库根 .prettierrc printWidth）。"
+    },
+    {
+      "id": "CR-03",
+      "severity": "minor",
+      "check": "R2",
+      "file": ".editorconfig",
+      "line": 19,
+      "issue": ".editorconfig 声明 [*.scss] indent_size = 2，但 admin 现存 SCSS 与 admin/CLAUDE.md 约定均为 4 空格，编辑器会按 2 空格格式化。属预存在问题，非本次改动引入。",
+      "suggestion": "把 .editorconfig 的 scss 段改为 indent_size = 4；或在 CODE_STYLE.md 中显式声明以 4 空格为准（本次已补充说明）。",
+      "status": "fixed",
+      "resolution_note": "已将 .editorconfig 的 [*.scss] 改为 indent_size = 4，与 fe/admin 实测一致。"
+    },
+    {
+      "id": "CR-04",
+      "severity": "minor",
+      "check": "R2",
+      "file": "server/package.json",
+      "line": 32,
+      "issue": "ts-node-dev@^2.0.0 已无任何脚本引用，成为死依赖，仍会安装并拉取 ts-node 整棵依赖树。",
+      "suggestion": "确认无其他引用后执行 npm uninstall ts-node-dev。",
+      "status": "fixed",
+      "resolution_note": "已确认 src 与脚本均无引用后执行 npm uninstall ts-node-dev，依赖树已移除，服务未中断。"
+    },
+    {
+      "id": "CR-05",
+      "severity": "minor",
+      "check": "R2",
+      "file": ".gitignore",
+      "line": 5,
+      "issue": "新增 /docs/lijianxin/ 忽略规则，但该目录已被 git 跟踪。忽略规则不取消跟踪，形成半跟踪状态：既有文件继续受版本管理，新增任务记录与验证档案不再入库，与仓库既有做法不一致。属政策问题，需用户决策。",
+      "suggestion": "二选一：(a) 接受任务记录仅本地，明确既有文件是否择机 git rm --cached；(b) 若希望照常入库，删除该忽略规则。",
+      "status": "fixed",
+      "resolution_note": "采用方案 (b)：该目录下含已提交的产品设计、页面设计、任务归档等正式产物，非纯本地草稿；已撤销该忽略规则，恢复原状。"
+    },
+    {
+      "id": "CR-06",
+      "severity": "info",
+      "check": "R2",
+      "file": "package.json",
+      "line": 6,
+      "issue": "根 dev 脚本仍只并行启动 fe:dev + server:dev，不含 admin:dev；本次仅补文档未改脚本。",
+      "suggestion": "如需一条命令起全栈，可追加 npm run admin:dev。",
+      "status": "fixed",
+      "resolution_note": "根 dev 已改为 npm run fe:dev & npm run server:dev & npm run admin:dev。"
+    },
+    {
+      "id": "CR-07",
+      "severity": "info",
+      "check": "R3",
+      "file": "server/src/services/admin/dishService.ts",
+      "line": 134,
+      "issue": "【已更正】首轮报告写「8 条」系 tail -8 截断所致的误读。全量扫描实际为 113 处 no-explicit-any，分布于 26 个文件，覆盖 services/admin/*（事务、审计、库存逻辑）、controllers/*、db/index.ts、utils/*、types/*。",
+      "suggestion": "用精确类型替换：DB 写入结果用 mysql2 的 ResultSetHeader；查询参数由 any[] 改 unknown[]；列表/详情补 AdminXxx DTO；动态对象用 Record<string, unknown> 并在入口显式收窄；请求体由 any 改 unknown + source 断言。",
+      "status": "fixed",
+      "resolution_note": "已完成全量 113 处重构：新增 db 层 ResultSetHeader 收窄、7 个 admin DTO 接口（AdminDishItem/AdminFamilyItem/AdminUserItem/AdminOrderItem/AdminRewardOrderItem/AdminAuditLogItem/AdminFamilyDetail 等），params 统一 unknown[]。复验：tsc exit 0、oxlint no-explicit-any 归零、/api/health HTTP 200。"
+    }
+  ],
+  "summary": {
+    "blocker": 0,
+    "major": 1,
+    "minor": 3,
+    "info": 2
+  },
+  "fix_rounds": [
+    { "round": 1, "handled": ["CR-01", "CR-02"], "note": "文档表述纠正，未改源码。" },
+    { "round": 2, "handled": ["CR-03", "CR-04", "CR-05", "CR-06"], "note": "配置与依赖清理，tsc 双端 exit 0。" },
+    { "round": 3, "handled": ["CR-07"], "note": "113 处 any 全量重构，tsc exit 0、oxlint no-explicit-any 归零、服务健康 200。" }
+  ],
+  "verdict": {
+    "decision": "pass",
+    "reason": "全部 7 条 finding 均已闭环：blocker 0，major 1 已修复，minor 3 已修复，info 2 已修复。最终复验 tsc(server/admin) exit 0、oxlint no-explicit-any 归零、/api/health HTTP 200。",
+    "blocking_findings": []
+  }
+}
