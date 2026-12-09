@@ -16,11 +16,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## 常用命令
 
 ```bash
-npm run dev     # ts-node-dev 开发模式（自动重启）
-npm run build   # tsc 编译到 dist/
-npm run start   # 运行编译产物
-npm run lint    # oxlint 检查（src/**/*.ts）
+npm run dev           # tsx watch 开发模式（自动重启）
+npm run build         # tsc 编译到 dist/
+npm run start         # 运行编译产物
+npm run lint          # oxlint 检查（src/**/*.ts）
+npm run admin:create  # 创建管理员账号（tsx 直接运行 TS）
 ```
+
+> 运行器说明：`tsx`（esbuild 转译）不依赖 TypeScript 的 JS API，因此与 TypeScript 7 原生版兼容；`ts-node-dev` 依赖 `ts.sys` 等 API，在 TS 7 下无法启动。类型检查仍由 `npm run build` / `npx tsc --noEmit` 负责，dev 阶段不做类型校验。
 
 ---
 
